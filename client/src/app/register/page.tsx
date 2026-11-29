@@ -37,10 +37,15 @@ function RegisterForm() {
     setIsLoading(true);
 
     try {
+      const trimmedEmail = email.trim();
       const res = await fetch('/api/proxy/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password }),
+        body: JSON.stringify({
+          username: username.trim(),
+          ...(trimmedEmail ? { email: trimmedEmail } : {}),
+          password,
+        }),
       });
 
       const data = await res.json();
@@ -141,9 +146,10 @@ function RegisterForm() {
                 type="submit"
                 variant="primary"
                 isLoading={isLoading}
+                loadingText={dict.auth.registering}
                 className="w-full text-base py-3.5"
               >
-                {isLoading ? dict.auth.registering : dict.auth.register_btn}
+                {dict.auth.register_btn}
               </GlassButton>
             </div>
 

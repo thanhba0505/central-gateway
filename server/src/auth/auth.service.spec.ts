@@ -185,4 +185,61 @@ describe('AuthService', () => {
       expect(result.email).toBe('new@example.com');
     });
   });
+
+  describe('validateUser', () => {
+    const originalEnv = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = originalEnv;
+    });
+
+    it('allows devBypass login in non-production for active users without password verification', async () => {
+      process.env.NODE_ENV = 'development';
+      prismaMock.user.findFirst.mockResolvedValue({
+        id: 'dev-admin-1',
+        username: 'admin',
+        email: 'admin@wonderlab.local',
+        role: 'ADMIN',
+        passwordHash: null,
+        googleId: null,
+        avatarUrl: null,
+        isEmailVerified: true,
+        isActive: true,
+        createdAt: new Date(),
+      });
+
+      const result = await service.validateUser({
+        username: 'admin',
+        password: '',
+        devBypass: true,
+      });
+
+      expect(result.id).toBe('dev-admin-1');
+      expect(result.role).toBe('ADMIN');
+    });
+
+    it('rejects devBypass login in production when password is missing', async () => {
+      process.env.NODE_ENV = 'production';
+      prismaMock.user.findFirst.mockResolvedValue({
+        id: 'dev-admin-1',
+        username: 'admin',
+        email: 'admin@wonderlab.local',
+        role: 'ADMIN',
+        passwordHash: null,
+        googleId: null,
+        avatarUrl: null,
+        isEmailVerified: true,
+        isActive: true,
+        createdAt: new Date(),
+      });
+
+      await expect(
+        service.validateUser({
+          username: 'admin',
+          password: '',
+          devBypass: true,
+        }),
+      ).rejects.toThrow('Invalid username or password');
+    });
+  });
 });

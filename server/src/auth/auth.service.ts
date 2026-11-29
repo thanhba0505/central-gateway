@@ -79,18 +79,28 @@ export class AuthService {
    * Validate user credentials for login
    */
   async validateUser(dto: LoginDto): Promise<SanitizedUser> {
+    const identifier = dto.username.trim();
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [{ username: dto.username }, { email: dto.username }],
+        OR: [{ username: identifier }, { email: identifier.toLowerCase() }],
       },
     });
 
-    if (!user || !user.passwordHash) {
+    if (!user) {
       throw new UnauthorizedException('Invalid username or password');
     }
 
     if (!user.isActive) {
       throw new ForbiddenException('Account has been deactivated. Please contact administrator.');
+    }
+
+    // Local development quick-login bypass (strictly disabled in production)
+    if (dto.devBypass && process.env.NODE_ENV !== 'production') {
+      return this.sanitizeUser(user);
+    }
+
+    if (!user.passwordHash) {
+      throw new UnauthorizedException('Invalid username or password');
     }
 
     const isMatch = await argon2.verify(user.passwordHash, dto.password);
@@ -165,6 +175,17 @@ export class AuthService {
   }
 
   /**
+   * Look up active sanitized user by ID
+   */
+  async findActiveUserById(userId: string): Promise<SanitizedUser | null> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.isActive) {
+      return null;
+    }
+    return this.sanitizeUser(user);
+  }
+
+  /**
    * Update user profile
    */
   async updateProfile(userId: string, dto: UpdateProfileDto): Promise<SanitizedUser> {
@@ -199,6 +220,7 @@ export class AuthService {
       data: {
         ...(dto.username ? { username: dto.username } : {}),
         ...(dto.email !== undefined ? { email: dto.email || null } : {}),
+        ...(dto.avatarUrl !== undefined ? { avatarUrl: dto.avatarUrl } : {}),
       },
     });
 

@@ -1,9 +1,23 @@
-import { Controller, Get, Post, Patch, Param, Body, NotFoundException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Param,
+  Body,
+  ConflictException,
+  NotFoundException,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AdminOrS2SGuard } from '../users/admin-or-s2s.guard';
 import { CreateProjectDto, UpdateProjectStatusDto } from './dto/project.dto';
 
 @ApiTags('projects')
+@ApiBearerAuth()
+@UseGuards(AdminOrS2SGuard)
 @Controller('projects')
 export class ProjectsController {
   constructor(private readonly prisma: PrismaService) {}
@@ -20,13 +34,26 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Register a new project in Central Gateway' })
   @ApiResponse({ status: 201, description: 'Project created successfully' })
   async createProject(@Body() dto: CreateProjectDto) {
-    return this.prisma.project.create({
-      data: {
-        slug: dto.slug.toLowerCase().trim(),
-        name: dto.name.trim(),
-        description: dto.description?.trim(),
-      },
-    });
+    const slug = dto.slug.toLowerCase().trim();
+    const existing = await this.prisma.project.findUnique({ where: { slug } });
+    if (existing) {
+      throw new ConflictException(`Project with slug '${slug}' already exists`);
+    }
+
+    try {
+      return await this.prisma.project.create({
+        data: {
+          slug,
+          name: dto.name.trim(),
+          description: dto.description?.trim() || null,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException(`Project with slug '${slug}' already exists`);
+      }
+      throw error;
+    }
   }
 
   @Patch(':id/status')

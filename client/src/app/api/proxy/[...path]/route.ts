@@ -13,16 +13,11 @@ async function handler(request: NextRequest, context: { params: Promise<{ path: 
 
   const headers = new Headers();
   request.headers.forEach((value, key) => {
-    // Exclude host and connection headers
+    // Exclude hop-by-hop headers; preserve browser session Cookie and explicit Authorization
     if (!['host', 'connection', 'content-length'].includes(key.toLowerCase())) {
       headers.set(key, value);
     }
   });
-
-  // Inject server-side GATEWAY_SECRET_KEY if available and client did not supply one
-  if (!headers.get('authorization') && process.env.GATEWAY_SECRET_KEY) {
-    headers.set('authorization', `Bearer ${process.env.GATEWAY_SECRET_KEY}`);
-  }
 
   let body: BodyInit | undefined = undefined;
   if (!['GET', 'HEAD'].includes(request.method)) {
@@ -43,10 +38,20 @@ async function handler(request: NextRequest, context: { params: Promise<{ path: 
     resHeaders.set('Content-Type', contentType);
     resHeaders.set('Cache-Control', 'no-store, max-age=0');
 
-    // Forward Set-Cookie headers for session authentication
-    const setCookie = backendRes.headers.get('set-cookie');
-    if (setCookie) {
-      resHeaders.set('Set-Cookie', setCookie);
+    // Forward all Set-Cookie headers for session authentication
+    const setCookies =
+      typeof backendRes.headers.getSetCookie === 'function'
+        ? backendRes.headers.getSetCookie()
+        : [];
+    if (setCookies.length > 0) {
+      for (const cookie of setCookies) {
+        resHeaders.append('Set-Cookie', cookie);
+      }
+    } else {
+      const setCookie = backendRes.headers.get('set-cookie');
+      if (setCookie) {
+        resHeaders.set('Set-Cookie', setCookie);
+      }
     }
 
     return new NextResponse(responseBody, {
