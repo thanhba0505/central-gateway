@@ -99,7 +99,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-violet-300/60">{dict.admin_guard.role_label}</span>
-                  <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                  <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">
                     {user.role}
                   </span>
                 </div>

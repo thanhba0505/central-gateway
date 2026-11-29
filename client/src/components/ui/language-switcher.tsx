@@ -101,7 +101,7 @@ export function LanguageSwitcher({ variant = 'toggle', className }: LanguageSwit
 
       {isOpen && (
         <div className="absolute right-0 mt-1.5 w-40 rounded-2xl border border-white/20 bg-[#190733]/98 p-1.5 shadow-[0_16px_50px_rgba(10,2,22,0.9)] backdrop-blur-2xl z-50 origin-top-right transition-all duration-200 ease-out animate-in fade-in-0 zoom-in-95">
-          <div className="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-violet-300/60 border-b border-white/10 mb-1">
+          <div className="px-2.5 py-1 text-xs font-mono uppercase tracking-wider text-violet-300/70 border-b border-white/10 mb-1">
             {dict.common.language}
           </div>
           <button
@@ -118,7 +118,7 @@ export function LanguageSwitcher({ variant = 'toggle', className }: LanguageSwit
             )}
           >
             <span className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-purple-300">[VI]</span>
+              <span className="font-mono text-xs text-purple-300">[VI]</span>
               <span>{dict.common.vietnamese}</span>
             </span>
             {locale === 'vi' && <Check className="h-3.5 w-3.5 text-purple-300 stroke-[2.5]" />}
@@ -137,7 +137,7 @@ export function LanguageSwitcher({ variant = 'toggle', className }: LanguageSwit
             )}
           >
             <span className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-purple-300">[EN]</span>
+              <span className="font-mono text-xs text-purple-300">[EN]</span>
               <span>{dict.common.english}</span>
             </span>
             {locale === 'en' && <Check className="h-3.5 w-3.5 text-purple-300 stroke-[2.5]" />}

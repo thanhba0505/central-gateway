@@ -23,7 +23,7 @@ export function JsonViewer({ data, maxHeight = 'max-h-96' }: JsonViewerProps) {
     <div className="relative rounded-2xl border border-white/15 bg-[#140628]/80 p-4 font-mono text-xs backdrop-blur-md">
       <button
         onClick={handleCopy}
-        className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] text-violet-200 transition-colors hover:border-white/40 hover:bg-white/20 hover:text-white"
+        className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs text-violet-200 transition-colors hover:border-white/40 hover:bg-white/20 hover:text-white cursor-pointer"
       >
         {copied ? (
           <>
