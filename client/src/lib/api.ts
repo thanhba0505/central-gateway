@@ -34,6 +34,27 @@ export interface SystemHealth {
   latencyMs?: number;
 }
 
+export interface PeerServiceHealth {
+  slug: string;
+  name: string;
+  url: string;
+  status: 'connected' | 'degraded' | 'unreachable';
+  httpStatus?: number;
+  latencyMs: number;
+  error?: string;
+}
+
+export interface FullHealthResponse {
+  status: 'ok' | 'degraded' | 'error';
+  service: string;
+  database: 'connected' | 'disconnected';
+  dbLatencyMs: number;
+  services: PeerServiceHealth[];
+  timestamp: string;
+  version: string;
+  commit?: string;
+}
+
 export interface CurrentUser {
   id: string;
   username: string;
@@ -285,6 +306,10 @@ export const api = {
       timestamp: new Date().toISOString(),
       latencyMs,
     };
+  },
+
+  async getFullHealth(): Promise<FullHealthResponse> {
+    return request<FullHealthResponse>('/health-full');
   },
 
   // Auth & Session

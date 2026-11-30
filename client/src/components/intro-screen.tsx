@@ -7,6 +7,8 @@ interface IntroScreenProps {
   onComplete: () => void;
 }
 
+const INTRO_SEEN_KEY = 'cg_intro_seen';
+
 export function IntroScreen({ onComplete }: IntroScreenProps) {
   const { dict } = useTranslation();
   const [progress, setProgress] = useState(0);
@@ -18,8 +20,24 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
   }, [onComplete]);
 
   useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1';
+      window.sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+
+    if (alreadySeen || prefersReducedMotion) {
+      onCompleteRef.current();
+      return;
+    }
+
     const startTime = performance.now();
-    const duration = 1300; // 1.3 seconds progress duration
+    const duration = 900; // Crisp sub-second intro on initial session entry
 
     let frameId: number;
     let timeoutId: NodeJS.Timeout | null = null;
@@ -32,11 +50,10 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
       if (pct < 100) {
         frameId = requestAnimationFrame(tick);
       } else {
-        // Start fade-out when progress bar completes
         setIsFadingOut(true);
         timeoutId = setTimeout(() => {
           onCompleteRef.current();
-        }, 300);
+        }, 240);
       }
     };
 
@@ -46,7 +63,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
       cancelAnimationFrame(frameId);
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, []); // Run animation once on mount
+  }, []);
 
   return (
     <div

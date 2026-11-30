@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/i18n';
 
 export interface GlassSelectOption {
   value: string;
@@ -27,12 +28,14 @@ export function GlassSelect({
   onChange,
   options,
   disabled = false,
-  placeholder = 'Chọn một mục...',
+  placeholder,
   size = 'md',
   className,
   dropdownClassName,
   align = 'left',
 }: GlassSelectProps) {
+  const { dict } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? dict.common.select_option;
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -88,7 +91,9 @@ export function GlassSelect({
       >
         <span className="flex items-center gap-1.5 truncate">
           {selectedOption?.icon && <span className="shrink-0">{selectedOption.icon}</span>}
-          <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
+          <span className="truncate">
+            {selectedOption ? selectedOption.label : resolvedPlaceholder}
+          </span>
         </span>
         <ChevronDown
           className={cn(

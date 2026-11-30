@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { User, Lock, Sparkles, ShieldAlert, LogOut, Database } from 'lucide-react';
+import { User, Lock, Sparkles, ShieldAlert, LogOut, Info } from 'lucide-react';
 import { GlassCard } from '@/components/ui/glass-card';
 import { GlassInput } from '@/components/ui/glass-input';
 import { GlassButton } from '@/components/ui/glass-button';
@@ -20,9 +20,6 @@ function LoginForm() {
   const { dict, locale } = useTranslation();
 
   const clientId = searchParams.get('client_id');
-  const redirectUri = searchParams.get('redirect_uri');
-  const state = searchParams.get('state');
-  const codeChallenge = searchParams.get('code_challenge');
   const returnUrl = searchParams.get('returnUrl') || '/';
 
   const [username, setUsername] = useState('');
@@ -32,6 +29,7 @@ function LoginForm() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isGoogleChooserOpen, setIsGoogleChooserOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoNotice, setInfoNotice] = useState<string | null>(null);
 
   const [isClientDev, setIsClientDev] = useState(false);
 
@@ -53,18 +51,6 @@ function LoginForm() {
   }, [isAuthLoading, user, clientId, returnUrl, router]);
 
   const handleAuthSuccess = async (authUser: { role: string; username: string }) => {
-    // If this is an OAuth2 SSO login flow for a client app (e.g. Wonderlab)
-    if (clientId && redirectUri) {
-      const authorizeUrl = new URL('/api/proxy/auth/oauth/authorize', window.location.origin);
-      authorizeUrl.searchParams.set('client_id', clientId);
-      authorizeUrl.searchParams.set('redirect_uri', redirectUri);
-      if (state) authorizeUrl.searchParams.set('state', state);
-      if (codeChallenge) authorizeUrl.searchParams.set('code_challenge', codeChallenge);
-
-      window.location.href = authorizeUrl.toString();
-      return;
-    }
-
     // Direct access to Central Gateway Control Plane requires ADMIN role
     if (authUser.role !== 'ADMIN') {
       setError(
@@ -82,13 +68,14 @@ function LoginForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoNotice(null);
     setIsLoading(true);
 
     try {
       const res = await fetch('/api/proxy/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, rememberMe }),
+        body: JSON.stringify({ username: username.trim(), password, rememberMe }),
       });
 
       const data = await res.json();
@@ -107,6 +94,7 @@ function LoginForm() {
 
   const handleGoogleSuccess = async (credential: string) => {
     setError(null);
+    setInfoNotice(null);
     setIsGoogleLoading(true);
     try {
       const gRes = await loginWithGoogle({ credential });
@@ -122,12 +110,13 @@ function LoginForm() {
     username: string;
     email: string;
     name: string;
+    isFromDb?: boolean;
   }) => {
     setError(null);
+    setInfoNotice(null);
     setIsGoogleLoading(true);
 
     try {
-      // 1. Thử đăng nhập qua API chuẩn kèm devBypass
       const res = await fetch('/api/proxy/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -146,7 +135,12 @@ function LoginForm() {
         return;
       }
 
-      // 2. Fallback sang Google login nếu là tài khoản custom không có trong DB
+      if (account.isFromDb || res.status === 403) {
+        setIsGoogleChooserOpen(false);
+        throw new Error(data.message || dict.auth.google_fail);
+      }
+
+      // Custom local-dev test account creation via dev Google SSO
       const gRes = await loginWithGoogle({
         email: account.email.trim(),
         name: account.name,
@@ -213,22 +207,17 @@ function LoginForm() {
 
           {/* Error Message */}
           {error && (
-            <div className="mb-6 rounded-2xl border border-rose-500/40 bg-rose-500/15 p-3 text-center text-xs font-medium text-rose-200 backdrop-blur-sm">
+            <div className="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/15 p-3 text-center text-xs font-medium text-rose-200 backdrop-blur-sm">
               {error}
             </div>
           )}
 
-          {/* Local Dev: Quick Login from DB */}
-          {isClientDev && (
-            <button
-              type="button"
-              onClick={() => setIsGoogleChooserOpen(true)}
-              disabled={isLoading || isGoogleLoading}
-              className="w-full mb-4 flex items-center justify-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 hover:border-amber-400/60 transition shadow-sm cursor-pointer disabled:opacity-50"
-            >
-              <Database className="h-4 w-4 text-amber-300" />
-              {dict.auth.dev_db_test_account}
-            </button>
+          {/* Info Notice (e.g., Forgot password guidance) */}
+          {infoNotice && (
+            <div className="mb-5 flex items-center justify-center gap-2 rounded-2xl border border-purple-400/35 bg-purple-500/15 p-3 text-center text-xs font-medium text-violet-100 backdrop-blur-sm">
+              <Info className="h-4 w-4 shrink-0 text-purple-300" />
+              <span>{infoNotice}</span>
+            </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -263,7 +252,7 @@ function LoginForm() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-white/30 bg-white/15 text-purple-600 focus:ring-0 focus:ring-offset-0"
+                  className="h-4 w-4 rounded border-white/30 bg-white/15 accent-purple-500 focus:ring-0 focus:ring-offset-0"
                 />
                 <span className="font-medium text-white/80 hover:text-white transition-colors">
                   {dict.auth.remember_me}
@@ -272,8 +261,8 @@ function LoginForm() {
 
               <button
                 type="button"
-                onClick={() => alert(dict.auth.forgot_password_contact)}
-                className="font-medium text-white/80 hover:text-white hover:underline transition-colors"
+                onClick={() => setInfoNotice(dict.auth.forgot_password_contact)}
+                className="font-medium text-white/80 hover:text-white hover:underline transition-colors cursor-pointer"
               >
                 {dict.auth.forgot_password}
               </button>
@@ -285,23 +274,19 @@ function LoginForm() {
                 type="submit"
                 variant="primary"
                 isLoading={isLoading}
+                loadingText={dict.auth.signing_in}
                 className="w-full text-base py-3.5"
               >
-                {isLoading ? dict.auth.signing_in : dict.auth.sign_in_btn}
+                {dict.auth.sign_in_btn}
               </GlassButton>
             </div>
           </form>
 
           {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/15" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-[#240b42] px-3 font-mono text-violet-300/70">
-                {dict.common.or}
-              </span>
-            </div>
+          <div className="my-6 flex items-center gap-3">
+            <div className="flex-1 border-t border-white/15" />
+            <span className="font-mono text-xs text-violet-300/75">{dict.common.or}</span>
+            <div className="flex-1 border-t border-white/15" />
           </div>
 
           {/* Google Sign-in Option */}
@@ -318,13 +303,7 @@ function LoginForm() {
           <div className="mt-6 text-center text-xs text-white/80">
             {dict.auth.no_account}{' '}
             <Link
-              href={
-                clientId && redirectUri
-                  ? `/register?client_id=${clientId}&redirect_uri=${encodeURIComponent(
-                      redirectUri,
-                    )}`
-                  : '/register'
-              }
+              href={clientId ? `/register?client_id=${encodeURIComponent(clientId)}` : '/register'}
               className="font-bold text-white hover:underline transition-colors"
             >
               {dict.auth.register_link}

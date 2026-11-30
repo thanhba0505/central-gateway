@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { DevDbUser } from '@/lib/api';
+import { useTranslation } from '@/i18n';
 
 interface GoogleAccountChooserModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ interface GoogleAccountChooserModalProps {
     username: string;
     email: string;
     name: string;
+    isFromDb?: boolean;
   }) => Promise<void> | void;
   appName?: string;
 }
@@ -30,6 +32,7 @@ export function GoogleAccountChooserModal({
   onSelectAccount,
   appName = 'Central Gateway',
 }: GoogleAccountChooserModalProps) {
+  const { dict } = useTranslation();
   const [dbUsers, setDbUsers] = useState<DevDbUser[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -53,21 +56,37 @@ export function GoogleAccountChooserModal({
       }
       setDbUsers([]);
     } catch (err) {
-      setFetchError(err instanceof Error ? err.message : 'Không thể tải danh sách tài khoản');
+      setFetchError(err instanceof Error ? err.message : dict.auth.dev_modal_load_error);
     } finally {
       setIsLoadingUsers(false);
     }
-  }, []);
+  }, [dict.auth.dev_modal_load_error]);
 
   useEffect(() => {
     if (isOpen) {
-      fetchUsers();
+      void fetchUsers();
     }
   }, [isOpen, fetchUsers]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const handleSelect = async (account: { username: string; email: string; name: string }) => {
+  const handleSelect = async (account: {
+    username: string;
+    email: string;
+    name: string;
+    isFromDb?: boolean;
+  }) => {
     setSelectingId(account.username);
     try {
       await onSelectAccount(account);
@@ -84,11 +103,14 @@ export function GoogleAccountChooserModal({
     const username = email.split('@')[0] ?? 'custom_user';
     const name = customName.trim() || username;
 
-    await handleSelect({ username, email, name });
+    await handleSelect({ username, email, name, isFromDb: false });
   };
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dev-account-chooser-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
@@ -103,21 +125,25 @@ export function GoogleAccountChooserModal({
               <Database className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-white leading-none">
-                Tài khoản CSDL (Local Dev)
+              <h3
+                id="dev-account-chooser-title"
+                className="font-bold text-sm text-white leading-none"
+              >
+                {dict.auth.dev_modal_title}
               </h3>
               <p className="text-xs text-violet-200/70 mt-1">
-                Chọn tài khoản trong DB để tiếp tục tới {appName}
+                {dict.auth.dev_modal_subtitle.replace('{app}', appName)}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={fetchUsers}
+              onClick={() => void fetchUsers()}
               disabled={isLoadingUsers}
               className="rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white transition cursor-pointer disabled:opacity-40"
-              title="Làm mới danh sách từ CSDL"
+              title={dict.auth.dev_modal_refresh}
+              aria-label={dict.auth.dev_modal_refresh}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoadingUsers ? 'animate-spin' : ''}`} />
             </button>
@@ -125,7 +151,7 @@ export function GoogleAccountChooserModal({
               type="button"
               onClick={onClose}
               className="rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white transition cursor-pointer"
-              aria-label="Đóng"
+              aria-label={dict.common.close}
             >
               <X className="h-4 w-4" />
             </button>
@@ -133,11 +159,11 @@ export function GoogleAccountChooserModal({
         </div>
 
         {/* Account List */}
-        <div className="py-4 space-y-2.5 max-h-[380px] overflow-y-auto">
+        <div className="py-4 space-y-2.5 max-h-[380px] overflow-y-auto custom-scrollbar">
           {isLoadingUsers && (
             <div className="py-8 flex flex-col items-center justify-center gap-2 text-violet-300">
               <Loader2 className="h-6 w-6 animate-spin text-purple-400" />
-              <span className="text-xs">Đang tải tài khoản từ Central Gateway DB...</span>
+              <span className="text-xs">{dict.auth.dev_modal_loading}</span>
             </div>
           )}
 
@@ -146,10 +172,10 @@ export function GoogleAccountChooserModal({
               <span>{fetchError}</span>
               <button
                 type="button"
-                onClick={fetchUsers}
+                onClick={() => void fetchUsers()}
                 className="underline hover:text-white font-medium cursor-pointer"
               >
-                Thử lại
+                {dict.common.retry}
               </button>
             </div>
           )}
@@ -157,6 +183,7 @@ export function GoogleAccountChooserModal({
           {!isLoadingUsers &&
             dbUsers.map((user) => {
               const isAdmin = user.role === 'ADMIN';
+              const isInactive = user.isActive === false;
               const initial = (user.username.slice(0, 2) || 'US').toUpperCase();
               const isSelected = selectingId === user.username;
 
@@ -164,15 +191,16 @@ export function GoogleAccountChooserModal({
                 <button
                   key={user.id}
                   type="button"
-                  disabled={selectingId !== null}
+                  disabled={selectingId !== null || isInactive}
                   onClick={() =>
                     handleSelect({
                       username: user.username,
                       email: user.email || `${user.username}@central-gateway.local`,
                       name: user.username,
+                      isFromDb: true,
                     })
                   }
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-white/10 bg-white/[0.06] hover:bg-white/[0.12] hover:border-white/25 transition-all text-left group active:scale-[0.99] cursor-pointer disabled:opacity-50"
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-white/10 bg-white/[0.06] hover:bg-white/[0.12] hover:border-white/25 transition-all text-left group active:scale-[0.99] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
@@ -183,7 +211,7 @@ export function GoogleAccountChooserModal({
                       {initial}
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-white text-sm truncate">
                           @{user.username}
                         </span>
@@ -198,9 +226,14 @@ export function GoogleAccountChooserModal({
                             USER
                           </span>
                         )}
+                        {isInactive && (
+                          <span className="inline-flex items-center rounded-full bg-rose-500/20 px-2 py-0.5 text-xs font-medium text-rose-200 border border-rose-400/30">
+                            {dict.auth.dev_modal_inactive}
+                          </span>
+                        )}
                       </div>
                       <p className="font-mono text-xs text-violet-200/60 truncate">
-                        {user.email || 'Chưa liên kết email'}
+                        {user.email || dict.auth.dev_modal_no_email}
                       </p>
                     </div>
                   </div>
@@ -217,7 +250,7 @@ export function GoogleAccountChooserModal({
 
           {!isLoadingUsers && dbUsers.length === 0 && !fetchError && (
             <div className="py-6 text-center text-xs text-violet-200/60">
-              Không tìm thấy tài khoản nào trong CSDL.
+              {dict.auth.dev_modal_empty}
             </div>
           )}
 
@@ -233,7 +266,7 @@ export function GoogleAccountChooserModal({
                 <Plus className="h-4 w-4" />
               </div>
               <span className="text-xs font-semibold text-white/80">
-                Nhập tài khoản kiểm thử tùy chỉnh...
+                {dict.auth.dev_modal_custom_btn}
               </span>
             </button>
           ) : (
@@ -242,26 +275,28 @@ export function GoogleAccountChooserModal({
               className="space-y-2.5 p-4 rounded-2xl border border-white/15 bg-white/[0.04] animate-in fade-in duration-150"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white/80">Tài khoản tùy chỉnh:</span>
+                <span className="text-xs font-semibold text-white/80">
+                  {dict.auth.dev_modal_custom_title}
+                </span>
                 <button
                   type="button"
                   onClick={() => setShowCustomInput(false)}
                   className="text-xs text-white/40 hover:text-white cursor-pointer"
                 >
-                  Đóng
+                  {dict.common.close}
                 </button>
               </div>
               <input
                 type="text"
                 required
-                placeholder="Username hoặc Email (vd: test_admin)"
+                placeholder={dict.auth.dev_modal_custom_identifier}
                 value={customEmail}
                 onChange={(e) => setCustomEmail(e.target.value)}
                 className="w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs text-white placeholder:text-white/40 focus:border-purple-400 focus:outline-hidden"
               />
               <input
                 type="text"
-                placeholder="Tên hiển thị (Tùy chọn)"
+                placeholder={dict.auth.dev_modal_custom_name}
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 className="w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs text-white placeholder:text-white/40 focus:border-purple-400 focus:outline-hidden"
@@ -274,7 +309,7 @@ export function GoogleAccountChooserModal({
                 {selectingId ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  'Đăng nhập với tài khoản này'
+                  dict.auth.dev_modal_custom_submit
                 )}
               </button>
             </form>
@@ -283,9 +318,7 @@ export function GoogleAccountChooserModal({
 
         {/* Footer */}
         <div className="border-t border-white/10 pt-3 text-center">
-          <p className="text-xs text-violet-200/50">
-            Môi trường phát triển cục bộ • Trực tiếp từ CSDL Central Gateway
-          </p>
+          <p className="text-xs text-violet-200/50">{dict.auth.dev_modal_footer}</p>
         </div>
       </div>
     </div>

@@ -157,7 +157,7 @@ export default function PlatformsDirectoryPage() {
         setCopiedId((prev) => (prev === id ? null : prev));
       }, 1800);
     } catch {
-      setFeedback({ type: 'err', text: 'Clipboard permission denied' });
+      setFeedback({ type: 'err', text: dict.platforms.clipboard_error });
     }
   };
 
@@ -354,7 +354,99 @@ export default function PlatformsDirectoryPage() {
                 </span>
               </div>
 
-              <GlassCard className="overflow-hidden p-0">
+              {/* Mobile Cards (< md) */}
+              <div className="space-y-3 md:hidden">
+                {group.items.map((item) => (
+                  <GlassCard
+                    key={item.id}
+                    className={`p-4 space-y-3 ${item.isActive ? '' : 'opacity-60'}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-sm text-white">{item.title}</span>
+                          <span className="rounded-full border border-purple-400/30 bg-purple-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-purple-200">
+                            {item.environment}
+                          </span>
+                          {!item.isActive && (
+                            <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                              {dict.platforms.inactive_badge}
+                            </span>
+                          )}
+                        </div>
+                        {item.description && (
+                          <p className="mt-1 text-xs text-violet-200/75">{item.description}</p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={dict.platforms.open_primary}
+                          aria-label={`${dict.platforms.open_primary} ${item.title}`}
+                          className="inline-flex items-center justify-center rounded-full bg-white p-1.5 text-[#250b45] shadow-sm"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyUrl(item.id, item.url)}
+                          aria-label={`${dict.platforms.copy_url} ${item.title}`}
+                          className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.06] p-1.5 text-violet-200 cursor-pointer"
+                        >
+                          {copiedId === item.id ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-300" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          aria-label={`${dict.platforms.edit_btn} ${item.title}`}
+                          className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/10 p-1.5 text-white cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 border-t border-white/10 pt-2.5">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block truncate font-mono text-xs text-purple-200 underline decoration-purple-400/40 underline-offset-2"
+                      >
+                        {item.url}
+                      </a>
+                      {item.secondaryUrl && (
+                        <a
+                          href={item.secondaryUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-xs text-violet-300/80 hover:text-white"
+                        >
+                          <ExternalLink className="h-3 w-3 shrink-0" />
+                          <span>
+                            {item.secondaryLabel || dict.platforms.secondary_default_label}
+                          </span>
+                        </a>
+                      )}
+                      {item.accountNote && (
+                        <div className="flex items-start gap-1.5 pt-1 text-xs text-violet-100/85">
+                          <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                          <span className="break-words">{item.accountNote}</span>
+                        </div>
+                      )}
+                    </div>
+                  </GlassCard>
+                ))}
+              </div>
+
+              {/* Desktop Table (>= md) */}
+              <GlassCard className="hidden md:block overflow-hidden p-0">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[860px] table-fixed text-left text-xs">
                     <thead className="border-b border-white/10 bg-white/[0.04] font-mono uppercase tracking-wider text-violet-300/80 whitespace-nowrap">
@@ -409,7 +501,9 @@ export default function PlatformsDirectoryPage() {
                                 className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-violet-300/80 hover:text-white"
                               >
                                 <ExternalLink className="h-3 w-3 shrink-0" />
-                                <span>{item.secondaryLabel || 'Docs'}</span>
+                                <span>
+                                  {item.secondaryLabel || dict.platforms.secondary_default_label}
+                                </span>
                               </a>
                             )}
                           </td>
@@ -485,8 +579,12 @@ export default function PlatformsDirectoryPage() {
           aria-modal="true"
           aria-labelledby="platform-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
+          onClick={() => setIsModalOpen(false)}
         >
-          <GlassCard className="max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-8">
+          <GlassCard
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="mb-5 flex items-center justify-between">
               <h2 id="platform-modal-title" className="text-lg font-black text-white">
                 {editingLink ? dict.platforms.modal_edit_title : dict.platforms.modal_create_title}
@@ -494,6 +592,7 @@ export default function PlatformsDirectoryPage() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
+                aria-label={dict.common.close}
                 className="rounded-full p-1.5 text-violet-200/70 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
@@ -580,7 +679,7 @@ export default function PlatformsDirectoryPage() {
                 label={dict.platforms.field_description}
                 value={descriptionInput}
                 onChange={(e) => setDescriptionInput(e.target.value)}
-                placeholder="Mô tả vai trò của nền tảng này..."
+                placeholder={dict.platforms.field_description}
               />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -589,7 +688,7 @@ export default function PlatformsDirectoryPage() {
                     label={dict.platforms.field_account_note}
                     value={accountNoteInput}
                     onChange={(e) => setAccountNoteInput(e.target.value)}
-                    placeholder="Mail đăng ký / nơi lưu env..."
+                    placeholder={dict.platforms.field_account_note}
                   />
                 </div>
                 <GlassInput
@@ -655,7 +754,12 @@ export default function PlatformsDirectoryPage() {
                   >
                     {dict.common.cancel}
                   </GlassButton>
-                  <GlassButton type="submit" isLoading={submitting} className="px-6 py-2.5 text-xs">
+                  <GlassButton
+                    type="submit"
+                    isLoading={submitting}
+                    loadingText={dict.common.saving}
+                    className="px-6 py-2.5 text-xs"
+                  >
                     {dict.common.save}
                   </GlassButton>
                 </div>

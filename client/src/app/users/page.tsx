@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Users,
   Search,
@@ -12,6 +12,7 @@ import {
   Save,
   Shield,
   User as UserIcon,
+  X,
 } from 'lucide-react';
 import { GlassCard } from '@/components/ui/glass-card';
 import { GlassSelect } from '@/components/ui/glass-select';
@@ -37,11 +38,30 @@ export default function UsersManagementPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
 
-  // Draft state: maps userId -> modified values
   const [drafts, setDrafts] = useState<Record<string, UserDraft>>({});
   const [savingUserIds, setSavingUserIds] = useState<Set<string>>(new Set());
   const [savingAll, setSavingAll] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showNotice = useCallback(
+    (type: 'success' | 'error', message: string, durationMs = 3500) => {
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+      setNotice({ type, message });
+      noticeTimerRef.current = setTimeout(() => {
+        setNotice(null);
+      }, durationMs);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
 
   const loadUsers = useCallback(async () => {
     try {
@@ -56,33 +76,38 @@ export default function UsersManagementPage() {
       setTotalUsers(res.total);
       setDrafts({});
     } catch (err: unknown) {
-      console.error('Failed to load users:', err);
+      const msg = err instanceof Error ? err.message : dict.users.load_error;
+      showNotice('error', msg, 5000);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [page, search, roleFilter]);
+  }, [page, search, roleFilter, dict.users.load_error, showNotice]);
 
   useEffect(() => {
-    loadUsers();
+    void loadUsers();
   }, [loadUsers]);
 
   const handleRefresh = () => {
     setRefreshing(true);
-    loadUsers();
+    void loadUsers();
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(1);
-    loadUsers();
+    void loadUsers();
   };
 
-  // Local draft changes (no immediate API call)
+  const handleClearFilters = () => {
+    setSearch('');
+    setRoleFilter('all');
+    setPage(1);
+  };
+
   const handleDraftStatusChange = (targetUser: UserItem) => {
     if (currentAdmin && targetUser.id === currentAdmin.id) {
-      setNotice({ type: 'error', message: dict.users.self_warning });
-      setTimeout(() => setNotice(null), 4000);
+      showNotice('error', dict.users.self_warning, 4000);
       return;
     }
 
@@ -112,8 +137,7 @@ export default function UsersManagementPage() {
 
   const handleDraftRoleChange = (targetUser: UserItem, nextRole: 'ADMIN' | 'USER') => {
     if (currentAdmin && targetUser.id === currentAdmin.id && nextRole !== 'ADMIN') {
-      setNotice({ type: 'error', message: dict.users.self_warning });
-      setTimeout(() => setNotice(null), 4000);
+      showNotice('error', dict.users.self_warning, 4000);
       return;
     }
 
@@ -151,7 +175,6 @@ export default function UsersManagementPage() {
     setDrafts({});
   };
 
-  // Save changes for a single user
   const handleSaveUser = async (targetUser: UserItem) => {
     const draft = drafts[targetUser.id];
     if (!draft) return;
@@ -183,12 +206,10 @@ export default function UsersManagementPage() {
         return next;
       });
 
-      setNotice({ type: 'success', message: dict.users.update_success });
-      setTimeout(() => setNotice(null), 3000);
+      showNotice('success', dict.users.update_success, 3000);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : dict.users.update_failed;
-      setNotice({ type: 'error', message: msg });
-      setTimeout(() => setNotice(null), 4000);
+      showNotice('error', msg, 4000);
     } finally {
       setSavingUserIds((prev) => {
         const next = new Set(prev);
@@ -198,7 +219,6 @@ export default function UsersManagementPage() {
     }
   };
 
-  // Save all modified users
   const handleSaveAll = async () => {
     const dirtyUserIds = Object.keys(drafts);
     if (dirtyUserIds.length === 0) return;
@@ -231,18 +251,17 @@ export default function UsersManagementPage() {
       );
 
       setDrafts({});
-      setNotice({ type: 'success', message: dict.users.update_success });
-      setTimeout(() => setNotice(null), 3000);
+      showNotice('success', dict.users.update_success, 3000);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : dict.users.update_failed;
-      setNotice({ type: 'error', message: msg });
-      setTimeout(() => setNotice(null), 4000);
+      showNotice('error', msg, 4000);
     } finally {
       setSavingAll(false);
     }
   };
 
   const unsavedCount = Object.keys(drafts).length;
+  const hasActiveFilters = Boolean(search.trim()) || roleFilter !== 'all';
 
   const roleFilterOptions = useMemo(
     () => [
@@ -261,6 +280,11 @@ export default function UsersManagementPage() {
     [],
   );
 
+  const paginationText = dict.users.pagination_summary
+    .replace('{total}', String(totalUsers))
+    .replace('{page}', String(page))
+    .replace('{totalPages}', String(totalPages));
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       {/* Page Header */}
@@ -274,6 +298,7 @@ export default function UsersManagementPage() {
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={handleRefresh}
             disabled={refreshing}
             className="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white shadow-sm backdrop-blur-md transition-all hover:bg-white/15 active:scale-[0.98] cursor-pointer"
@@ -284,7 +309,7 @@ export default function UsersManagementPage() {
         </div>
       </div>
 
-      {/* Unsaved Changes Banner with Smooth Height & Opacity Expansion */}
+      {/* Unsaved Changes Banner */}
       <div
         className={`grid transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           unsavedCount > 0
@@ -310,7 +335,7 @@ export default function UsersManagementPage() {
               </button>
               <button
                 type="button"
-                onClick={handleSaveAll}
+                onClick={() => void handleSaveAll()}
                 disabled={savingAll}
                 className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 px-4 py-1.5 text-xs font-bold text-white shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:brightness-110 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
               >
@@ -326,7 +351,7 @@ export default function UsersManagementPage() {
         </div>
       </div>
 
-      {/* Notice Banner with Smooth Height & Opacity Expansion */}
+      {/* Notice Banner */}
       <div
         className={`grid transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           notice
@@ -337,18 +362,28 @@ export default function UsersManagementPage() {
         <div className="overflow-hidden min-h-0">
           {notice && (
             <div
-              className={`flex items-center gap-2 rounded-2xl border p-4 text-xs font-medium shadow-lg backdrop-blur-xl ${
+              className={`flex items-center justify-between gap-2 rounded-2xl border p-4 text-xs font-medium shadow-lg backdrop-blur-xl ${
                 notice.type === 'success'
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                   : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
               }`}
             >
-              {notice.type === 'success' ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-              ) : (
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
-              )}
-              <span>{notice.message}</span>
+              <div className="flex items-center gap-2">
+                {notice.type === 'success' ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                )}
+                <span>{notice.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="text-white/70 hover:text-white cursor-pointer"
+                aria-label={dict.common.close}
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
           )}
         </div>
@@ -358,7 +393,7 @@ export default function UsersManagementPage() {
       <GlassCard className="mb-6 p-4">
         <form
           onSubmit={handleSearchSubmit}
-          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-violet-300/60" />
@@ -371,8 +406,7 @@ export default function UsersManagementPage() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Custom Glass Select for Role Filter */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <GlassSelect
               value={roleFilter}
               onChange={(val) => {
@@ -389,12 +423,161 @@ export default function UsersManagementPage() {
             >
               {dict.common.search}
             </button>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-violet-200 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+              >
+                {dict.common.clear_filters}
+              </button>
+            )}
           </div>
         </form>
       </GlassCard>
 
-      {/* Users Table */}
-      <GlassCard className="overflow-hidden p-0">
+      {/* Mobile Cards (< md) */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <GlassCard className="p-6 text-center text-xs text-violet-200/75">
+            {dict.common.loading}
+          </GlassCard>
+        ) : users.length === 0 ? (
+          <GlassCard className="p-8 text-center">
+            <Users className="mx-auto h-10 w-10 text-violet-400/30" />
+            <p className="mt-3 text-sm font-semibold text-white">{dict.users.no_users}</p>
+            <p className="mt-1 text-xs text-violet-200/60">{dict.users.no_users_desc}</p>
+          </GlassCard>
+        ) : (
+          users.map((item) => {
+            const isCurrent = Boolean(currentAdmin && item.id === currentAdmin.id);
+            const draft = drafts[item.id];
+            const effectiveRole = draft?.role ?? item.role;
+            const effectiveStatus = draft?.isActive ?? item.isActive;
+            const isDirty = Boolean(draft);
+            const isRowSaving = savingUserIds.has(item.id) || savingAll;
+
+            return (
+              <GlassCard
+                key={item.id}
+                className={`p-4 space-y-3 ${isDirty ? 'border-amber-400/45 bg-purple-500/15' : ''}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-gradient-to-br from-purple-500/20 to-indigo-500/10 font-bold text-purple-200 text-xs">
+                      {item.username.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-bold text-white">
+                          @{item.username}
+                        </span>
+                        {isCurrent && (
+                          <span className="rounded-full bg-purple-500/20 px-2 py-0.5 font-mono text-xs text-purple-300">
+                            {dict.users.you_badge}
+                          </span>
+                        )}
+                        {isDirty && (
+                          <span className="rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 font-mono text-xs text-amber-300">
+                            {dict.users.unsaved_badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate font-mono text-xs text-violet-200/75">
+                        {item.email || dict.users.email_not_linked}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={effectiveStatus}
+                    aria-label={`${dict.users.status} ${item.username}`}
+                    disabled={Boolean(isCurrent || isRowSaving)}
+                    onClick={() => handleDraftStatusChange(item)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
+                      effectiveStatus ? 'bg-emerald-500' : 'bg-slate-700'
+                    } ${isCurrent ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                        effectiveStatus ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+                  <GlassSelect
+                    size="sm"
+                    value={effectiveRole}
+                    disabled={Boolean(isCurrent || isRowSaving)}
+                    onChange={(val) => handleDraftRoleChange(item, val as 'ADMIN' | 'USER')}
+                    options={rowRoleOptions}
+                    className="w-32"
+                  />
+
+                  {isDirty ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveUser(item)}
+                        disabled={isRowSaving}
+                        className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 px-3 py-1.5 text-xs font-bold text-white shadow-[0_0_12px_rgba(168,85,247,0.4)] cursor-pointer disabled:opacity-50"
+                      >
+                        <Check className="h-3 w-3 stroke-[3]" />
+                        <span>{isRowSaving ? dict.users.saving : dict.users.save}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCancelRowEdit(item.id)}
+                        disabled={isRowSaving}
+                        aria-label={dict.users.cancel}
+                        className="rounded-full p-1.5 text-violet-300/70 hover:bg-white/10 hover:text-white cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="font-mono text-xs text-violet-300/70">
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+              </GlassCard>
+            );
+          })
+        )}
+
+        {totalPages > 1 && (
+          <GlassCard className="flex flex-col gap-3 p-4 text-xs text-violet-300/80 font-mono">
+            <span>{paginationText}</span>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {dict.common.previous}
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {dict.common.next}
+              </button>
+            </div>
+          </GlassCard>
+        )}
+      </div>
+
+      {/* Desktop Users Table (>= md) */}
+      <GlassCard className="hidden md:block overflow-hidden p-0">
         <div className="overflow-x-auto">
           <table className="w-full table-fixed text-left text-xs min-w-[860px]">
             <thead className="border-b border-white/10 bg-white/[0.04] font-mono uppercase tracking-wider text-violet-300/80 whitespace-nowrap">
@@ -442,12 +625,12 @@ export default function UsersManagementPage() {
                   <td colSpan={6} className="py-16 text-center animate-in fade-in-0 duration-200">
                     <Users className="mx-auto h-10 w-10 text-violet-400/30" />
                     <p className="mt-3 text-sm font-semibold text-white">{dict.users.no_users}</p>
-                    <p className="mt-1 text-xs text-violet-200/50">{dict.users.no_users_desc}</p>
+                    <p className="mt-1 text-xs text-violet-200/60">{dict.users.no_users_desc}</p>
                   </td>
                 </tr>
               ) : (
                 users.map((item) => {
-                  const isCurrent = currentAdmin && item.id === currentAdmin.id;
+                  const isCurrent = Boolean(currentAdmin && item.id === currentAdmin.id);
                   const draft = drafts[item.id];
                   const effectiveRole = draft?.role ?? item.role;
                   const effectiveStatus = draft?.isActive ?? item.isActive;
@@ -468,39 +651,44 @@ export default function UsersManagementPage() {
                             {item.username.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 font-bold text-white">
+                            <div className="flex flex-wrap items-center gap-1.5 font-bold text-white">
                               <span className="truncate">@{item.username}</span>
                               {isCurrent && (
-                                <span className="shrink-0 rounded-full bg-purple-500/20 px-2 py-0.5 font-mono text-[9px] text-purple-300">
-                                  You
+                                <span className="shrink-0 rounded-full bg-purple-500/20 px-2 py-0.5 font-mono text-xs text-purple-300">
+                                  {dict.users.you_badge}
                                 </span>
                               )}
                               {isDirty && (
-                                <span className="shrink-0 rounded-full bg-amber-500/20 border border-amber-500/40 px-1.5 py-0.2 font-mono text-[9px] text-amber-300 animate-pulse">
-                                  chưa lưu
+                                <span className="shrink-0 rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 font-mono text-xs text-amber-300">
+                                  {dict.users.unsaved_badge}
                                 </span>
                               )}
                             </div>
-                            <span className="block truncate font-mono text-[10px] text-violet-300/50">
-                              id: {item.id}
+                            <span
+                              className="block truncate font-mono text-xs text-violet-300/60"
+                              title={item.id}
+                            >
+                              {item.id.slice(0, 8)}...
                             </span>
                           </div>
                         </div>
                       </td>
 
-                      {/* Email (Read-Only) */}
+                      {/* Email */}
                       <td className="px-6 py-4">
                         <span
                           className="block truncate font-mono text-violet-200/80"
                           title={item.email || undefined}
                         >
                           {item.email || (
-                            <span className="text-violet-300/40 italic">Chưa liên kết email</span>
+                            <span className="text-violet-300/50 italic">
+                              {dict.users.email_not_linked}
+                            </span>
                           )}
                         </span>
                       </td>
 
-                      {/* Role Custom Glass Dropdown */}
+                      {/* Role */}
                       <td className="px-6 py-4">
                         <GlassSelect
                           size="sm"
@@ -512,13 +700,14 @@ export default function UsersManagementPage() {
                         />
                       </td>
 
-                      {/* Status Switch Toggle (NO text label per request) */}
+                      {/* Status Switch */}
                       <td className="px-6 py-4 text-center">
                         <div className="inline-flex items-center justify-center">
                           <button
                             type="button"
                             role="switch"
                             aria-checked={effectiveStatus}
+                            aria-label={`${dict.users.status} ${item.username}`}
                             disabled={Boolean(isCurrent || isRowSaving)}
                             onClick={() => handleDraftStatusChange(item)}
                             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
@@ -541,13 +730,13 @@ export default function UsersManagementPage() {
                         </div>
                       </td>
 
-                      {/* Actions Column (Save / Revert Button) */}
+                      {/* Actions */}
                       <td className="px-6 py-4 text-center">
                         {isDirty ? (
                           <div className="inline-flex items-center gap-1.5 animate-in fade-in-0 zoom-in-95 duration-150">
                             <button
                               type="button"
-                              onClick={() => handleSaveUser(item)}
+                              onClick={() => void handleSaveUser(item)}
                               disabled={isRowSaving}
                               className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 px-3 py-1 text-xs font-bold text-white shadow-[0_0_12px_rgba(168,85,247,0.4)] hover:brightness-110 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
                             >
@@ -563,20 +752,21 @@ export default function UsersManagementPage() {
                               onClick={() => handleCancelRowEdit(item.id)}
                               disabled={isRowSaving}
                               title={dict.users.cancel}
+                              aria-label={dict.users.cancel}
                               className="rounded-full p-1 text-violet-300/60 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         ) : (
-                          <span className="font-mono text-xs text-violet-300/30 select-none">
+                          <span className="font-mono text-xs text-violet-300/40 select-none">
                             —
                           </span>
                         )}
                       </td>
 
                       {/* Created At */}
-                      <td className="px-6 py-4 text-right font-mono text-violet-300/60">
+                      <td className="px-6 py-4 text-right font-mono text-violet-300/70">
                         {new Date(item.createdAt).toLocaleDateString()}
                       </td>
                     </tr>
@@ -589,24 +779,24 @@ export default function UsersManagementPage() {
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-white/10 px-6 py-4 text-xs text-violet-300/70 font-mono">
-            <span>
-              Tổng số: {totalUsers} người dùng (Trang {page} / {totalPages})
-            </span>
+          <div className="flex items-center justify-between border-t border-white/10 px-6 py-4 text-xs text-violet-300/75 font-mono">
+            <span>{paginationText}</span>
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="rounded-full border border-white/20 bg-white/5 px-3 py-1 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
-                Trước
+                {dict.common.previous}
               </button>
               <button
+                type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 className="rounded-full border border-white/20 bg-white/5 px-3 py-1 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
-                Sau
+                {dict.common.next}
               </button>
             </div>
           </div>

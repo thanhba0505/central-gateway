@@ -12,7 +12,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-1 px-4 sm:flex-row sm:gap-2.5">
         <span>{dict.footer.console_title}</span>
         <span className="hidden sm:inline">•</span>
-        <span className="rounded-full border border-purple-400/20 bg-purple-500/10 px-2 py-0.5 text-[11px] text-purple-300/80">
+        <span className="rounded-full border border-purple-400/20 bg-purple-500/10 px-2.5 py-0.5 text-xs text-purple-300/85">
           v{version}
         </span>
       </div>

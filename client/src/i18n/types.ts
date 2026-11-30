@@ -17,6 +17,7 @@ export interface NavDictionary {
 
 export interface CommonDictionary {
   loading: string;
+  processing: string;
   refresh: string;
   refreshing: string;
   active: string;
@@ -29,6 +30,11 @@ export interface CommonDictionary {
   actions: string;
   close: string;
   search: string;
+  clear_filters: string;
+  retry: string;
+  previous: string;
+  next: string;
+  select_option: string;
   all: string;
   or: string;
   success: string;
@@ -43,6 +49,8 @@ export interface DashboardDictionary {
   subtitle: string;
   registered_apps: string;
   active_in_ecosystem: string;
+  active_count: string;
+  prism_accounts: string;
   manage: string;
   slack_channels: string;
   routed_across: string;
@@ -50,6 +58,18 @@ export interface DashboardDictionary {
   success_rate: string;
   database_engine: string;
   serverless_pool: string;
+  db_connected: string;
+  db_disconnected: string;
+  db_latency: string;
+  system_status: string;
+  status_healthy: string;
+  status_degraded: string;
+  status_error: string;
+  peer_services: string;
+  peer_connected: string;
+  peer_degraded: string;
+  peer_unreachable: string;
+  no_peers: string;
   connected_apps: string;
   view_all: string;
   loading_projects: string;
@@ -57,6 +77,10 @@ export interface DashboardDictionary {
   ecosystem_service: string;
   events_count: string;
   view_audit_logs: string;
+  recent_users: string;
+  view_all_users: string;
+  email_not_linked: string;
+  load_error: string;
   topology_title: string;
   topology_desc: string;
   sso_protocol: string;
@@ -82,6 +106,12 @@ export interface ProjectsDictionary {
   view_logs: string;
   activate: string;
   deactivate: string;
+  iam_connected: string;
+  col_slug: string;
+  col_desc: string;
+  create_success: string;
+  status_updated: string;
+  load_error: string;
   modal_register_title: string;
   field_slug: string;
   field_slug_placeholder: string;
@@ -109,12 +139,17 @@ export interface UsersDictionary {
   self_warning: string;
   update_success: string;
   update_failed: string;
+  load_error: string;
   actions: string;
   save: string;
   saving: string;
   save_all: string;
   cancel: string;
   unsaved_changes: string;
+  you_badge: string;
+  unsaved_badge: string;
+  email_not_linked: string;
+  pagination_summary: string;
 }
 
 export interface AuthDictionary {
@@ -150,6 +185,20 @@ export interface AuthDictionary {
   registering: string;
   passwords_mismatch: string;
   dev_db_test_account: string;
+  dev_modal_title: string;
+  dev_modal_subtitle: string;
+  dev_modal_refresh: string;
+  dev_modal_loading: string;
+  dev_modal_load_error: string;
+  dev_modal_empty: string;
+  dev_modal_custom_btn: string;
+  dev_modal_custom_title: string;
+  dev_modal_custom_identifier: string;
+  dev_modal_custom_name: string;
+  dev_modal_custom_submit: string;
+  dev_modal_footer: string;
+  dev_modal_inactive: string;
+  dev_modal_no_email: string;
 }
 
 export interface AdminGuardDictionary {
@@ -215,7 +264,10 @@ export interface CronDictionary {
   confirm_delete: string;
   last_trigger: string;
   modal_title: string;
+  modal_edit_title: string;
   submit_create: string;
+  submit_update: string;
+  jobs_count: string;
 }
 
 export interface PlatformsDictionary {
@@ -232,6 +284,8 @@ export interface PlatformsDictionary {
   edit_btn: string;
   note_label: string;
   inactive_badge: string;
+  secondary_default_label: string;
+  clipboard_error: string;
   modal_create_title: string;
   modal_edit_title: string;
   field_title: string;

@@ -7,6 +7,7 @@ import {
   History,
   KeyRound,
   Pause,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -77,9 +78,11 @@ export default function CronJobsPage() {
   const [syncingFolders, setSyncingFolders] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Create / Sync Modal state
+  // Create / Edit / Sync Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingJob, setEditingJob] = useState<CronJobItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [serviceSlug, setServiceSlug] = useState('central-gateway');
   const [jobKey, setJobKey] = useState('health-check');
   const [title, setTitle] = useState('Central Gateway Health Check');
@@ -185,9 +188,46 @@ export default function CronJobsPage() {
     }
   };
 
+  const openCreateModal = () => {
+    setEditingJob(null);
+    setModalError(null);
+    setServiceSlug('central-gateway');
+    setJobKey('health-check');
+    setTitle('Central Gateway Health Check');
+    setEndpointPath('/health');
+    setHttpMethod('GET');
+    setPreset('every_10m');
+    setTimezone('Asia/Ho_Chi_Minh');
+    setHoursInput('-1');
+    setMinutesInput('0,10,20,30,40,50');
+    setHeaderKey('');
+    setHeaderValue('');
+    setEnabledInput(false);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (job: CronJobItem) => {
+    setEditingJob(job);
+    setModalError(null);
+    setServiceSlug(job.serviceSlug);
+    setJobKey(job.jobKey);
+    setTitle(job.title);
+    setEndpointPath(job.endpointPath);
+    setHttpMethod(job.httpMethod);
+    setPreset('custom');
+    setTimezone(job.schedule.timezone || 'Asia/Ho_Chi_Minh');
+    setHoursInput(job.schedule.hours.join(','));
+    setMinutesInput(job.schedule.minutes.join(','));
+    setHeaderKey('');
+    setHeaderValue('');
+    setEnabledInput(job.enabled);
+    setIsModalOpen(true);
+  };
+
   const handleSubmitCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setModalError(null);
     setFeedback(null);
 
     try {
@@ -196,35 +236,48 @@ export default function CronJobsPage() {
           ? { [headerKey.trim()]: headerValue.trim() }
           : undefined;
 
-      await api.upsertCronJob({
-        serviceSlug,
-        jobKey: jobKey.trim(),
-        title: title.trim(),
-        endpointPath: endpointPath.trim(),
-        httpMethod,
-        enabled: enabledInput,
-        headers,
-        schedule: {
-          timezone: timezone.trim() || 'Asia/Ho_Chi_Minh',
-          hours: parseNumberList(hoursInput, [-1]),
-          minutes: parseNumberList(minutesInput, [0]),
-          mdays: [-1],
-          months: [-1],
-          wdays: [-1],
-          expiresAt: 0,
-        },
-      });
+      const schedulePayload: CronSchedule = {
+        timezone: timezone.trim() || 'Asia/Ho_Chi_Minh',
+        hours: parseNumberList(hoursInput, [-1]),
+        minutes: parseNumberList(minutesInput, [0]),
+        mdays: [-1],
+        months: [-1],
+        wdays: [-1],
+        expiresAt: 0,
+      };
+
+      if (editingJob) {
+        await api.updateCronJob(editingJob.id, {
+          title: title.trim(),
+          endpointPath: endpointPath.trim(),
+          httpMethod,
+          enabled: enabledInput,
+          ...(headers ? { headers } : {}),
+          schedule: schedulePayload,
+        });
+      } else {
+        await api.upsertCronJob({
+          serviceSlug,
+          jobKey: jobKey.trim(),
+          title: title.trim(),
+          endpointPath: endpointPath.trim(),
+          httpMethod,
+          enabled: enabledInput,
+          headers,
+          schedule: schedulePayload,
+        });
+      }
 
       setIsModalOpen(false);
       setHeaderKey('');
       setHeaderValue('');
-      setFeedback({ type: 'ok', text: `${dict.common.success}: ${jobKey}` });
+      setFeedback({
+        type: 'ok',
+        text: `${dict.common.success}: ${editingJob ? editingJob.jobKey : jobKey}`,
+      });
       await loadData();
     } catch (err) {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : dict.common.error,
-      });
+      setModalError(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setSubmitting(false);
     }
@@ -367,7 +420,7 @@ export default function CronJobsPage() {
 
           <GlassButton
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={openCreateModal}
             className="gap-2 px-5 py-2.5 text-xs"
           >
             <Plus className="h-4 w-4" />
@@ -497,7 +550,7 @@ export default function CronJobsPage() {
                   )}
                 </div>
                 <span className="font-mono text-xs text-violet-300/80">
-                  {group.jobs.length} jobs
+                  {dict.cron.jobs_count.replace('{count}', String(group.jobs.length))}
                 </span>
               </div>
 
@@ -582,6 +635,16 @@ export default function CronJobsPage() {
                         <button
                           type="button"
                           disabled={isBusy}
+                          onClick={() => openEditModal(job)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>{dict.common.edit}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isBusy}
                           onClick={() => void handleOpenHistory(job)}
                           className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-violet-100 transition hover:bg-white/20 disabled:opacity-50 cursor-pointer"
                         >
@@ -628,27 +691,38 @@ export default function CronJobsPage() {
         </div>
       )}
 
-      {/* Create / Upsert Modal */}
+      {/* Create / Edit / Upsert Modal */}
       {isModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="cron-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
+          onClick={() => setIsModalOpen(false)}
         >
-          <GlassCard className="max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-8">
+          <GlassCard
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="mb-5 flex items-center justify-between">
               <h2 id="cron-modal-title" className="text-lg font-black text-white">
-                {dict.cron.modal_title}
+                {editingJob ? dict.cron.modal_edit_title : dict.cron.modal_title}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
+                aria-label={dict.common.close}
                 className="rounded-full p-1.5 text-violet-200/70 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {modalError && (
+              <div className="mb-4 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs text-rose-200">
+                {modalError}
+              </div>
+            )}
 
             {status?.environment !== 'production' && (
               <div className="mb-4 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
@@ -665,6 +739,7 @@ export default function CronJobsPage() {
                   <GlassSelect
                     value={serviceSlug}
                     onChange={setServiceSlug}
+                    disabled={Boolean(editingJob)}
                     options={serviceOptions}
                     className="w-full"
                   />
@@ -674,6 +749,7 @@ export default function CronJobsPage() {
                   label={dict.cron.field_job_key}
                   value={jobKey}
                   onChange={(e) => setJobKey(e.target.value)}
+                  disabled={Boolean(editingJob)}
                   placeholder="daily-standup-tick"
                   required
                 />
@@ -797,8 +873,13 @@ export default function CronJobsPage() {
                 >
                   {dict.common.cancel}
                 </GlassButton>
-                <GlassButton type="submit" isLoading={submitting} className="px-6 py-2.5 text-xs">
-                  {dict.cron.submit_create}
+                <GlassButton
+                  type="submit"
+                  isLoading={submitting}
+                  loadingText={dict.common.saving}
+                  className="px-6 py-2.5 text-xs"
+                >
+                  {editingJob ? dict.cron.submit_update : dict.cron.submit_create}
                 </GlassButton>
               </div>
             </form>
@@ -813,8 +894,12 @@ export default function CronJobsPage() {
           aria-modal="true"
           aria-labelledby="cron-history-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
+          onClick={() => setHistoryJob(null)}
         >
-          <GlassCard className="max-h-[85vh] w-full max-w-lg overflow-y-auto p-6">
+          <GlassCard
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 id="cron-history-title" className="text-base font-black text-white">
@@ -825,6 +910,7 @@ export default function CronJobsPage() {
               <button
                 type="button"
                 onClick={() => setHistoryJob(null)}
+                aria-label={dict.common.close}
                 className="rounded-full p-1.5 text-violet-200/70 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />

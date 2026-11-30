@@ -148,8 +148,12 @@ export class AuthController {
       await this.authService.revokeSession(sessionToken);
     }
 
+    const isProduction = process.env.NODE_ENV === 'production';
     res.clearCookie('gateway_session', {
       path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProduction,
     });
 
     return { success: true };
@@ -162,23 +166,31 @@ export class AuthController {
       throw new UnauthorizedException('Missing or invalid Authorization header');
     }
 
-    const token = authHeader.split(' ')[1];
+    const token = authHeader.slice(7).trim();
+    if (!token) {
+      throw new UnauthorizedException('Missing or invalid Authorization header');
+    }
+
+    interface JwtUserPayload {
+      sub?: string;
+    }
+
+    let decoded: JwtUserPayload;
     try {
-      const decoded = this.jwtService.verify(token);
-      return {
-        id: decoded.sub,
-        username: decoded.username,
-        email: decoded.email ?? null,
-        role: decoded.role ?? 'USER',
-        avatarUrl: decoded.avatarUrl ?? null,
-        isEmailVerified: decoded.isEmailVerified ?? false,
-        isActive: decoded.isActive ?? true,
-        hasPassword: Boolean(decoded.hasPassword),
-        isGoogleLinked: Boolean(decoded.isGoogleLinked),
-        createdAt: new Date(),
-      };
+      decoded = this.jwtService.verify<JwtUserPayload>(token);
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
     }
+
+    if (!decoded?.sub) {
+      throw new UnauthorizedException('Invalid access token payload');
+    }
+
+    const user = await this.authService.findActiveUserById(decoded.sub);
+    if (!user) {
+      throw new UnauthorizedException('User account not found or deactivated');
+    }
+
+    return user;
   }
 }

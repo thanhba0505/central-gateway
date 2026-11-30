@@ -45,22 +45,28 @@ export function Navigation() {
     [dict],
   );
 
-  // Update sliding indicator position on pathname or locale changes
+  // Update sliding indicator position on pathname, locale, or viewport resize
   useEffect(() => {
-    const activeIndex = navItems.findIndex((item) => item.href === pathname);
-    if (activeIndex !== -1 && tabRefs.current[activeIndex]) {
-      const el = tabRefs.current[activeIndex];
-      if (el) {
-        setIndicatorStyle({
-          left: el.offsetLeft,
-          width: el.offsetWidth,
-          height: el.offsetHeight,
-          opacity: 1,
-        });
+    const updateIndicator = () => {
+      const activeIndex = navItems.findIndex((item) => item.href === pathname);
+      if (activeIndex !== -1 && tabRefs.current[activeIndex]) {
+        const el = tabRefs.current[activeIndex];
+        if (el) {
+          setIndicatorStyle({
+            left: el.offsetLeft,
+            width: el.offsetWidth,
+            height: el.offsetHeight,
+            opacity: 1,
+          });
+          return;
+        }
       }
-    } else {
       setIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
-    }
+    };
+
+    updateIndicator();
+    window.addEventListener('resize', updateIndicator);
+    return () => window.removeEventListener('resize', updateIndicator);
   }, [pathname, navItems]);
 
   // Close dropdown when clicking outside
@@ -138,7 +144,7 @@ export function Navigation() {
         </div>
 
         {/* Right Controls: Language Switcher & User Account Tag */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {/* Language Switcher (Exact height h-8) */}
           <LanguageSwitcher variant="toggle" />
 
@@ -148,14 +154,14 @@ export function Navigation() {
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen((prev) => !prev)}
-                className="inline-flex h-8 items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/15 px-3 text-xs text-purple-200 backdrop-blur-md transition-all duration-200 hover:border-purple-400/50 hover:bg-purple-500/25 active:scale-[0.98] cursor-pointer select-none"
+                className="inline-flex h-8 max-w-[140px] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-full border border-purple-400/30 bg-purple-500/15 px-2.5 sm:px-3 text-xs text-purple-200 backdrop-blur-md transition-all duration-200 hover:border-purple-400/50 hover:bg-purple-500/25 active:scale-[0.98] cursor-pointer select-none"
                 aria-expanded={isDropdownOpen}
                 aria-haspopup="true"
               >
-                <span className="font-semibold text-purple-300">{user.role}</span>
-                <span className="text-white font-medium">@{user.username}</span>
+                <span className="hidden sm:inline font-semibold text-purple-300">{user.role}</span>
+                <span className="truncate text-white font-medium">@{user.username}</span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-violet-300/80 transition-transform duration-200 ${
+                  className={`h-3.5 w-3.5 shrink-0 text-violet-300/80 transition-transform duration-200 ${
                     isDropdownOpen ? 'rotate-180 text-purple-300' : ''
                   }`}
                 />
@@ -174,14 +180,14 @@ export function Navigation() {
                         <p className="truncate text-xs font-semibold text-white">
                           @{user.username}
                         </p>
-                        <p className="truncate text-[11px] text-violet-300/70">
+                        <p className="truncate text-xs text-violet-300/75">
                           {user.email || dict.nav.profile}
                         </p>
                       </div>
                     </div>
                     <div className="mt-2 flex items-center gap-1.5">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
-                      <span className="font-mono text-[10px] text-emerald-300">
+                      <span className="font-mono text-xs text-emerald-300">
                         {dict.nav.role}: {user.role}
                       </span>
                     </div>
@@ -216,8 +222,11 @@ export function Navigation() {
         </div>
       </div>
 
-      {/* Mobile Navigation Links */}
-      <div className="flex md:hidden border-t border-white/10 bg-[#140628]/80 px-4 py-2 gap-1.5 overflow-x-auto">
+      {/* Mobile Navigation Links (Wrapped pill grid so all routes remain visible without horizontal clipping) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="flex md:hidden flex-wrap items-center justify-center border-t border-white/10 bg-[#140628]/80 px-3 py-2 gap-1.5"
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -225,18 +234,18 @@ export function Navigation() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? 'border border-white/30 bg-white/20 text-white shadow-sm'
-                  : 'text-violet-200/70 hover:text-white hover:bg-white/10'
+                  ? 'border border-purple-400/50 bg-purple-500/30 text-white shadow-sm'
+                  : 'text-violet-200/75 hover:text-white hover:bg-white/10'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{item.name}</span>
             </Link>
           );
         })}
-      </div>
+      </nav>
     </header>
   );
 }
