@@ -9,7 +9,7 @@ import { GlassCard } from './ui/glass-card';
 import { GlassButton } from './ui/glass-button';
 import { IntroScreen } from './intro-screen';
 
-const PUBLIC_PATHS = ['/login', '/register', '/health'];
+const PUBLIC_PATHS = ['/login', '/register', '/auth/callback', '/health'];
 
 export function AdminGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,6 +19,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
   const [isIntroComplete, setIsIntroComplete] = useState(false);
 
   const safePathname = pathname || '/';
+  const isCallbackPath = safePathname === '/auth/callback';
   const isPublic = PUBLIC_PATHS.some((p) => safePathname === p || safePathname.startsWith('/api/'));
 
   const handleIntroComplete = useCallback(() => {
@@ -44,7 +45,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
   return (
     <>
       {/* Intro Splash Screen Overlay */}
-      {!isIntroComplete && <IntroScreen onComplete={handleIntroComplete} />}
+      {!isIntroComplete && !isCallbackPath && <IntroScreen onComplete={handleIntroComplete} />}
 
       {/* Main App Content Flow */}
       {isPublic ? (
