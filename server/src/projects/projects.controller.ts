@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Patch,
   Param,
   Body,
@@ -13,7 +14,11 @@ import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagg
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminOrS2SGuard } from '../users/admin-or-s2s.guard';
-import { CreateProjectDto, UpdateProjectStatusDto } from './dto/project.dto';
+import {
+  CreateProjectDto,
+  UpdateProjectStatusDto,
+  UpsertProjectChannelsDto,
+} from './dto/project.dto';
 
 @ApiTags('projects')
 @ApiBearerAuth()
@@ -27,6 +32,11 @@ export class ProjectsController {
   async listProjects() {
     return this.prisma.project.findMany({
       orderBy: { createdAt: 'asc' },
+      include: {
+        channels: {
+          orderBy: { eventType: 'asc' },
+        },
+      },
     });
   }
 
@@ -66,6 +76,54 @@ export class ProjectsController {
     return this.prisma.project.update({
       where: { id },
       data: { isActive: dto.isActive },
+    });
+  }
+
+  @Get(':slug/channels')
+  @ApiOperation({ summary: 'List Slack channel mappings for a project' })
+  async listProjectChannels(@Param('slug') slug: string) {
+    const project = await this.prisma.project.findUnique({
+      where: { slug: slug.toLowerCase().trim() },
+      include: { channels: { orderBy: { eventType: 'asc' } } },
+    });
+    if (!project) {
+      throw new NotFoundException(`Project not found with slug: ${slug}`);
+    }
+    return project.channels;
+  }
+
+  @Put(':slug/channels')
+  @ApiOperation({ summary: 'Upsert Slack channel mappings for a project' })
+  async upsertProjectChannels(@Param('slug') slug: string, @Body() dto: UpsertProjectChannelsDto) {
+    const project = await this.prisma.project.findUnique({
+      where: { slug: slug.toLowerCase().trim() },
+    });
+    if (!project) {
+      throw new NotFoundException(`Project not found with slug: ${slug}`);
+    }
+
+    await this.prisma.$transaction(
+      dto.channels.map((ch) =>
+        this.prisma.channelMapping.upsert({
+          where: {
+            projectId_eventType: {
+              projectId: project.id,
+              eventType: ch.eventType,
+            },
+          },
+          update: { channelId: ch.channelId },
+          create: {
+            projectId: project.id,
+            eventType: ch.eventType,
+            channelId: ch.channelId,
+          },
+        }),
+      ),
+    );
+
+    return this.prisma.channelMapping.findMany({
+      where: { projectId: project.id },
+      orderBy: { eventType: 'asc' },
     });
   }
 }

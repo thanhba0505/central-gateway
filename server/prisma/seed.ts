@@ -221,6 +221,69 @@ async function main() {
   });
   console.log('Seeded Git Pulse Service Connection.');
 
+  // 6. Register Firstlight Project, Channel Mappings, and Service Connection
+  const firstlight = await prisma.project.upsert({
+    where: { slug: 'firstlight' },
+    update: { name: 'Firstlight' },
+    create: {
+      slug: 'firstlight',
+      name: 'Firstlight',
+      description: 'Ambient Zen personal browser startpage for the Prism Hub ecosystem',
+    },
+  });
+  console.log('Created or updated project:', firstlight.name);
+
+  for (const ch of gatewayChannels) {
+    await prisma.channelMapping.upsert({
+      where: {
+        projectId_eventType: {
+          projectId: firstlight.id,
+          eventType: ch.eventType,
+        },
+      },
+      update: {
+        channelId: ch.channelId,
+      },
+      create: {
+        projectId: firstlight.id,
+        eventType: ch.eventType,
+        channelId: ch.channelId,
+      },
+    });
+  }
+
+  await prisma.serviceConnection.upsert({
+    where: { slug: 'firstlight' },
+    update: {
+      name: 'Firstlight Startpage',
+      domain:
+        process.env.NODE_ENV === 'production'
+          ? 'https://firstlight-server.vercel.app'
+          : 'http://localhost:7101',
+      apiPrefix: '/api/v1',
+      apiKey: encryptS2SSecret('gw_to_fl_s2s_secret_2026'),
+      incomingSecret: encryptS2SSecret('fl_to_gw_s2s_secret_2026'),
+      isActive: true,
+      timeoutMs: 5000,
+      metadata: { healthPath: '/health' },
+    },
+    create: {
+      slug: 'firstlight',
+      name: 'Firstlight Startpage',
+      domain:
+        process.env.NODE_ENV === 'production'
+          ? 'https://firstlight-server.vercel.app'
+          : 'http://localhost:7101',
+      apiPrefix: '/api/v1',
+      apiKey: encryptS2SSecret('gw_to_fl_s2s_secret_2026'),
+      incomingSecret: encryptS2SSecret('fl_to_gw_s2s_secret_2026'),
+      isActive: true,
+      timeoutMs: 5000,
+      metadata: { healthPath: '/health' },
+    },
+  });
+  console.log('Seeded Firstlight Service Connection.');
+
   console.log('Successfully seeded database.');
 }
 
