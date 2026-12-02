@@ -12,7 +12,8 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const safePathname = pathname || '/';
-  const isAuthPage = safePathname === '/login' || safePathname === '/register';
+  const isAuthPage =
+    safePathname === '/login' || safePathname === '/register' || safePathname === '/auth/callback';
 
   return (
     <div className="relative z-10 flex h-screen h-[100dvh] flex-col overflow-hidden">
