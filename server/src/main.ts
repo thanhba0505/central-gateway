@@ -41,31 +41,33 @@ export function configureApp(app: INestApplication): void {
     credentials: true,
   });
 
-  const config = new DocumentBuilder()
-    .setTitle('Central Gateway API & SSO IAM')
-    .setDescription(
-      'Centralized Single Sign-On IAM Hub, notifications, and platform services for the Prism ecosystem',
-    )
-    .setVersion(APP_VERSION)
-    .addBearerAuth()
-    .addCookieAuth('gateway_session')
-    .build();
+  if (process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('Central Gateway API & SSO IAM')
+      .setDescription(
+        'Centralized Single Sign-On IAM Hub, notifications, and platform services for the Prism ecosystem',
+      )
+      .setVersion(APP_VERSION)
+      .addBearerAuth()
+      .addCookieAuth('gateway_session')
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  const swaggerUiCdn = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2';
-  SwaggerModule.setup('api/docs', app, document, {
-    customSiteTitle: 'Central Gateway API Docs',
-    ...(process.env.VERCEL
-      ? {
-          customCssUrl: `${swaggerUiCdn}/swagger-ui.css`,
-          customJs: [
-            `${swaggerUiCdn}/swagger-ui-bundle.js`,
-            `${swaggerUiCdn}/swagger-ui-standalone-preset.js`,
-          ],
-          customfavIcon: `${swaggerUiCdn}/favicon-32x32.png`,
-        }
-      : {}),
-  });
+    const document = SwaggerModule.createDocument(app, config);
+    const swaggerUiCdn = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2';
+    SwaggerModule.setup('api/docs', app, document, {
+      customSiteTitle: 'Central Gateway API Docs',
+      ...(process.env.VERCEL
+        ? {
+            customCssUrl: `${swaggerUiCdn}/swagger-ui.css`,
+            customJs: [
+              `${swaggerUiCdn}/swagger-ui-bundle.js`,
+              `${swaggerUiCdn}/swagger-ui-standalone-preset.js`,
+            ],
+            customfavIcon: `${swaggerUiCdn}/favicon-32x32.png`,
+          }
+        : {}),
+    });
+  }
 }
 
 async function bootstrap() {
