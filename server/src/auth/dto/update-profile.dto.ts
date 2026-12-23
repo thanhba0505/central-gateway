@@ -15,7 +15,7 @@ export class UpdateProfileDto {
   @MaxLength(30)
   username?: string;
 
-  @ApiPropertyOptional({ example: 'updated@wonderlab.vn' })
+  @ApiPropertyOptional({ example: 'updated@prismhub.local' })
   @Transform(({ value }: { value: unknown }) => {
     if (typeof value !== 'string') return value;
     const trimmed = value.trim().toLowerCase();

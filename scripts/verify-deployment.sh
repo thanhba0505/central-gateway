@@ -10,8 +10,8 @@ set -euo pipefail
 SERVICE="all"
 TARGET_VERSION=""
 TARGET_COMMIT=""
-SERVER_URL="https://central-gateway-server.vercel.app"
-CLIENT_URL="https://central-gateway-client.vercel.app"
+SERVER_URL="https://prism-gateway.vercel.app"
+CLIENT_URL="https://prism-gateway.vercel.app"
 TIMEOUT_SECONDS=600
 POLL_INTERVAL=10
 INITIAL_DELAY=15
@@ -79,8 +79,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 SERVICE="${SERVICE:-${TARGET_SERVICE:-all}}"
-SERVER_URL="${SERVER_URL:-https://central-gateway-server.vercel.app}"
-CLIENT_URL="${CLIENT_URL:-https://central-gateway-client.vercel.app}"
+SERVER_URL="${SERVER_URL:-https://prism-gateway.vercel.app}"
+CLIENT_URL="${CLIENT_URL:-https://prism-gateway.vercel.app}"
 TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-600}"
 POLL_INTERVAL="${POLL_INTERVAL:-10}"
 INITIAL_DELAY="${INITIAL_DELAY:-15}"
@@ -149,7 +149,7 @@ while true; do
     echo "=================================================================="
     echo "Last known server response: $LAST_SERVER_STATUS"
     echo "Last known client response: $LAST_CLIENT_STATUS"
-    echo "Please inspect build logs on Vercel Dashboard: https://vercel.com/thanhbas-projects"
+    echo "Please inspect build logs on Vercel Dashboard: https://vercel.com/tbas1/prism-gateway"
     echo "=================================================================="
 
     if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -226,7 +226,7 @@ EOF
       echo "  ✅ Server is LIVE and HEALTHY (version: $SERVER_VER, elapsed: ${ELAPSED}s)"
       if [ -n "$GH_SERVER_DEPLOY_ID" ] && [ -n "$GH_REPO" ]; then
         gh api -X POST "/repos/$GH_REPO/deployments/$GH_SERVER_DEPLOY_ID/statuses" \
-          --input - <<< '{"state":"success","environment_url":"'$SERVER_URL'/api/v1/health-full","log_url":"https://vercel.com/thanhbas-projects","description":"Server healthy and live on Vercel"}' || true
+          --input - <<< '{"state":"success","environment_url":"'$SERVER_URL'/api/v1/health-full","log_url":"https://vercel.com/tbas1/prism-gateway","description":"Server healthy and live on Vercel"}' || true
       fi
     fi
   fi
@@ -291,7 +291,7 @@ EOF
       echo "  ✅ Client is LIVE and HEALTHY (version: $CLIENT_VER, elapsed: ${ELAPSED}s)"
       if [ -n "$GH_CLIENT_DEPLOY_ID" ] && [ -n "$GH_REPO" ]; then
         gh api -X POST "/repos/$GH_REPO/deployments/$GH_CLIENT_DEPLOY_ID/statuses" \
-          --input - <<< '{"state":"success","environment_url":"'$CLIENT_URL'","log_url":"https://vercel.com/thanhbas-projects","description":"Client healthy and live on Vercel"}' || true
+          --input - <<< '{"state":"success","environment_url":"'$CLIENT_URL'","log_url":"https://vercel.com/tbas1/prism-gateway","description":"Client healthy and live on Vercel"}' || true
       fi
     fi
   fi

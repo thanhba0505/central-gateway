@@ -51,7 +51,7 @@ describe('AdminOrS2SGuard', () => {
       apiKeyGuardMock.canActivate.mockResolvedValue(true);
       const context = createMockContext({
         'x-s2s-signature': 'mock_signature',
-        'x-s2s-service': 'wonderlab',
+        'x-s2s-service': 'firstlight',
       });
 
       const result = await guard.canActivate(context);
@@ -62,7 +62,7 @@ describe('AdminOrS2SGuard', () => {
     it('should delegate to ApiKeyGuard when x-s2s-service is present', async () => {
       apiKeyGuardMock.canActivate.mockResolvedValue(true);
       const context = createMockContext({
-        'x-s2s-service': 'wonderlab',
+        'x-s2s-service': 'firstlight',
       });
 
       const result = await guard.canActivate(context);

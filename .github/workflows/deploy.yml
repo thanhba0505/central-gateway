@@ -65,7 +65,7 @@ jobs:
 
       - name: Notify Slack Deployment Started (#deployments)
         env:
-          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://central-gateway-server.vercel.app/api/v1' }}
+          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://prism-gateway.vercel.app/api/v1' }}
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
         run: |
           if [ -z "$GATEWAY_SECRET_KEY" ]; then
@@ -112,52 +112,41 @@ jobs:
             echo "::warning::Central Gateway deploy start notification returned HTTP $HTTP_CODE"
           fi
 
-      - name: Trigger Server Deploy (Vercel Deploy Hook)
-        id: trigger_server
-        if: ${{ steps.targets.outputs.service == 'all' || steps.targets.outputs.service == 'server' }}
+      - name: Trigger Production Deploy (Vercel Deploy Hook)
+        id: trigger_deploy
         env:
-          VERCEL_SERVER_DEPLOY_HOOK: ${{ secrets.VERCEL_SERVER_DEPLOY_HOOK }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK || secrets.VERCEL_SERVER_DEPLOY_HOOK }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "$VERCEL_SERVER_DEPLOY_HOOK" ]; then
-            echo "Triggering central-gateway-server deploy via Vercel Deploy Hook..."
-            curl -s -X POST "$VERCEL_SERVER_DEPLOY_HOOK"
+          if [ -n "$VERCEL_DEPLOY_HOOK" ]; then
+            echo "Triggering prism-gateway deploy via Vercel Deploy Hook..."
+            curl -s -X POST "$VERCEL_DEPLOY_HOOK"
           else
-            echo "VERCEL_SERVER_DEPLOY_HOOK not set. Relying on Git push to main for Vercel deployment."
+            echo "VERCEL_DEPLOY_HOOK not set. Relying on Git push to main for Vercel deployment."
           fi
 
-          echo "Recording initial GitHub Deployment for server (in_progress)..."
-          GH_SERVER_DEPLOY_ID=$(gh api -X POST /repos/${{ github.repository }}/deployments \
-            --input - <<< '{"ref":"main","environment":"main - central-gateway-server","description":"Server '${{ steps.targets.outputs.version }}' deploying on Vercel","auto_merge":false,"required_contexts":[],"production_environment":true}' \
-            --jq '.id' 2>/dev/null || echo "")
-          if [ -n "$GH_SERVER_DEPLOY_ID" ]; then
-            gh api -X POST /repos/${{ github.repository }}/deployments/$GH_SERVER_DEPLOY_ID/statuses \
-              --input - <<< '{"state":"in_progress","environment_url":"https://central-gateway-server.vercel.app/api/v1/health","log_url":"https://vercel.com/thanhbas-projects","description":"Server '${{ steps.targets.outputs.version }}' building on Vercel..."}' || true
-            echo "gh_server_deploy_id=$GH_SERVER_DEPLOY_ID" >> "$GITHUB_OUTPUT"
+          if [ "${{ steps.targets.outputs.service }}" = "all" ] || [ "${{ steps.targets.outputs.service }}" = "server" ]; then
+            echo "Recording initial GitHub Deployment for server (in_progress)..."
+            GH_SERVER_DEPLOY_ID=$(gh api -X POST /repos/${{ github.repository }}/deployments \
+              --input - <<< '{"ref":"main","environment":"main - central-gateway-server","description":"Server '${{ steps.targets.outputs.version }}' deploying on Vercel","auto_merge":false,"required_contexts":[],"production_environment":true}' \
+              --jq '.id' 2>/dev/null || echo "")
+            if [ -n "$GH_SERVER_DEPLOY_ID" ]; then
+              gh api -X POST /repos/${{ github.repository }}/deployments/$GH_SERVER_DEPLOY_ID/statuses \
+                --input - <<< '{"state":"in_progress","environment_url":"https://prism-gateway.vercel.app/api/v1/health","log_url":"https://vercel.com/tbas1/prism-gateway","description":"Server '${{ steps.targets.outputs.version }}' building on Vercel..."}' || true
+              echo "gh_server_deploy_id=$GH_SERVER_DEPLOY_ID" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
-      - name: Trigger Client Deploy (Vercel Deploy Hook)
-        id: trigger_client
-        if: ${{ steps.targets.outputs.service == 'all' || steps.targets.outputs.service == 'client' }}
-        env:
-          VERCEL_CLIENT_DEPLOY_HOOK: ${{ secrets.VERCEL_CLIENT_DEPLOY_HOOK }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ -n "$VERCEL_CLIENT_DEPLOY_HOOK" ]; then
-            echo "Triggering central-gateway-client deploy via Vercel Deploy Hook..."
-            curl -s -X POST "$VERCEL_CLIENT_DEPLOY_HOOK"
-          else
-            echo "VERCEL_CLIENT_DEPLOY_HOOK not set. Relying on Git push to main for Vercel deployment."
-          fi
-
-          echo "Recording initial GitHub Deployment for client (in_progress)..."
-          GH_CLIENT_DEPLOY_ID=$(gh api -X POST /repos/${{ github.repository }}/deployments \
-            --input - <<< '{"ref":"main","environment":"main - central-gateway-client","description":"Client '${{ steps.targets.outputs.version }}' deploying on Vercel","auto_merge":false,"required_contexts":[],"production_environment":true}' \
-            --jq '.id' 2>/dev/null || echo "")
-          if [ -n "$GH_CLIENT_DEPLOY_ID" ]; then
-            gh api -X POST /repos/${{ github.repository }}/deployments/$GH_CLIENT_DEPLOY_ID/statuses \
-              --input - <<< '{"state":"in_progress","environment_url":"https://central-gateway-client.vercel.app","log_url":"https://vercel.com/thanhbas-projects","description":"Client '${{ steps.targets.outputs.version }}' building on Vercel..."}' || true
-            echo "gh_client_deploy_id=$GH_CLIENT_DEPLOY_ID" >> "$GITHUB_OUTPUT"
+          if [ "${{ steps.targets.outputs.service }}" = "all" ] || [ "${{ steps.targets.outputs.service }}" = "client" ]; then
+            echo "Recording initial GitHub Deployment for client (in_progress)..."
+            GH_CLIENT_DEPLOY_ID=$(gh api -X POST /repos/${{ github.repository }}/deployments \
+              --input - <<< '{"ref":"main","environment":"main - central-gateway-client","description":"Client '${{ steps.targets.outputs.version }}' deploying on Vercel","auto_merge":false,"required_contexts":[],"production_environment":true}' \
+              --jq '.id' 2>/dev/null || echo "")
+            if [ -n "$GH_CLIENT_DEPLOY_ID" ]; then
+              gh api -X POST /repos/${{ github.repository }}/deployments/$GH_CLIENT_DEPLOY_ID/statuses \
+                --input - <<< '{"state":"in_progress","environment_url":"https://prism-gateway.vercel.app","log_url":"https://vercel.com/tbas1/prism-gateway","description":"Client '${{ steps.targets.outputs.version }}' building on Vercel..."}' || true
+              echo "gh_client_deploy_id=$GH_CLIENT_DEPLOY_ID" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Monitor & Verify Live Deployment Rollout
@@ -170,8 +159,8 @@ jobs:
             --version "${{ steps.targets.outputs.version }}" \
             --commit "${{ steps.targets.outputs.commit }}" \
             --gh-repo "${{ github.repository }}" \
-            --gh-server-deploy-id "${{ steps.trigger_server.outputs.gh_server_deploy_id }}" \
-            --gh-client-deploy-id "${{ steps.trigger_client.outputs.gh_client_deploy_id }}" \
+            --gh-server-deploy-id "${{ steps.trigger_deploy.outputs.gh_server_deploy_id }}" \
+            --gh-client-deploy-id "${{ steps.trigger_deploy.outputs.gh_client_deploy_id }}" \
             --timeout 600 \
             --interval 10 \
             --initial-delay 15
@@ -181,21 +170,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          SERVER_ID="${{ steps.trigger_server.outputs.gh_server_deploy_id }}"
-          CLIENT_ID="${{ steps.trigger_client.outputs.gh_client_deploy_id }}"
+          SERVER_ID="${{ steps.trigger_deploy.outputs.gh_server_deploy_id }}"
+          CLIENT_ID="${{ steps.trigger_deploy.outputs.gh_client_deploy_id }}"
           if [ -n "$SERVER_ID" ]; then
             gh api -X POST /repos/${{ github.repository }}/deployments/$SERVER_ID/statuses \
-              --input - <<< '{"state":"failure","description":"Server deployment failed or timed out","log_url":"https://vercel.com/thanhbas-projects"}' || true
+              --input - <<< '{"state":"failure","description":"Server deployment failed or timed out","log_url":"https://vercel.com/tbas1/prism-gateway"}' || true
           fi
           if [ -n "$CLIENT_ID" ]; then
             gh api -X POST /repos/${{ github.repository }}/deployments/$CLIENT_ID/statuses \
-              --input - <<< '{"state":"failure","description":"Client deployment failed or timed out","log_url":"https://vercel.com/thanhbas-projects"}' || true
+              --input - <<< '{"state":"failure","description":"Client deployment failed or timed out","log_url":"https://vercel.com/tbas1/prism-gateway"}' || true
           fi
 
       - name: Notify Slack Deployment Result (#deployments)
         if: always()
         env:
-          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://central-gateway-server.vercel.app/api/v1' }}
+          GATEWAY_URL: ${{ secrets.GATEWAY_URL || 'https://prism-gateway.vercel.app/api/v1' }}
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
         run: |
           if [ -z "$GATEWAY_SECRET_KEY" ]; then
@@ -221,8 +210,8 @@ jobs:
             --arg commit "$COMMIT" \
             --arg target "Production ($SERVICE)" \
             --arg actor "$AUTHOR" \
-            --arg appUrl "https://central-gateway-client.vercel.app" \
-            --arg healthUrl "https://central-gateway-server.vercel.app/api/v1/health" \
+            --arg appUrl "https://prism-gateway.vercel.app" \
+            --arg healthUrl "https://prism-gateway.vercel.app/api/v1/health" \
             --arg runUrl "$RUN_URL" \
             '{
               project: $project,

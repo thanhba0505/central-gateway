@@ -212,7 +212,7 @@ export interface AdminGuardDictionary {
   not_linked: string;
   role_label: string;
   switch_account_btn: string;
-  back_to_wonderlab: string;
+  back_to_firstlight: string;
 }
 
 export interface FooterDictionary {

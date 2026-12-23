@@ -39,8 +39,7 @@ Central Gateway operates as the identity and communication backbone within the *
 | Application         | Role & Mission                                        | Standard Local Port | Live Production                                            | Interactive Docs                                                      |
 | :------------------ | :---------------------------------------------------- | :-----------------: | :--------------------------------------------------------- | :-------------------------------------------------------------------- |
 | **Central Gateway** | Centralized IAM Master, OAuth2 SSO & Notification Hub |   `5100` / `5101`   | [Control Plane](https://central-gateway-client.vercel.app) | [Swagger OpenAPI](https://central-gateway-server.vercel.app/api/docs) |
-| **Wonderlab**       | Interactive Science, Probability & Paradox Laboratory |   `4100` / `4101`   | [Live Experience](https://wonderlab.io.vn)                 | [Swagger OpenAPI](https://wonderlab-server.vercel.app/api/docs)       |
-| **Git Pulse**       | Developer Intelligence, Dual-Core AI & Activity Radar |   `6100` / `6101`   | [Developer Workspace](https://git-pulse-app.vercel.app)    | [Swagger OpenAPI](https://git-pulse-server.vercel.app/api/docs)       |
+| **Firstlight**      | Ambient Zen Personal Startpage & Daily Focus Hub      |   `7100` / `7101`   | [Live Startpage](https://firstlight-client.vercel.app)     | [Swagger OpenAPI](https://firstlight-server.vercel.app/api/docs)      |
 
 > All services share PostgreSQL 16 on local port `5432` during development and connect to serverless Neon Lakebase PostgreSQL in production.
 
@@ -50,7 +49,7 @@ Central Gateway operates as the identity and communication backbone within the *
 
 ```mermaid
 graph TD
-    Clients["Client Services (Wonderlab / Git Pulse)"] -->|HMAC-SHA256 S2S / OAuth2| VercelEdge["Vercel Edge Network"]
+    Clients["Client Services (Firstlight & Platform Apps)"] -->|HMAC-SHA256 S2S / OAuth2| VercelEdge["Vercel Edge Network"]
     VercelEdge --> ClientApp["central-gateway-client (Next.js 15 Control Plane)"]
     VercelEdge --> ServerAPI["central-gateway-server (NestJS 10 IAM Engine)"]
     ServerAPI -->|Pooled Connection| NeonDB["Neon Lakebase PostgreSQL 16 (AWS Oregon)"]

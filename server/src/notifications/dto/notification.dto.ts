@@ -2,7 +2,7 @@ import { IsString, IsNotEmpty, IsOptional, IsIn, IsObject, IsArray } from 'class
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SendDeployNotificationDto {
-  @ApiProperty({ example: 'wonderlab' })
+  @ApiProperty({ example: 'firstlight' })
   @IsString()
   @IsNotEmpty()
   project!: string;
@@ -31,24 +31,24 @@ export class SendDeployNotificationDto {
   @IsOptional()
   actor?: string;
 
-  @ApiPropertyOptional({ example: 'https://wonderlab.io.vn' })
+  @ApiPropertyOptional({ example: 'https://firstlight-client.vercel.app' })
   @IsString()
   @IsOptional()
   appUrl?: string;
 
-  @ApiPropertyOptional({ example: 'https://wonderlab.io.vn/health' })
+  @ApiPropertyOptional({ example: 'https://firstlight-server.vercel.app/api/v1/health' })
   @IsString()
   @IsOptional()
   healthUrl?: string;
 
-  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/wonderlab/actions/runs/12345' })
+  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/firstlight/actions/runs/12345' })
   @IsString()
   @IsOptional()
   runUrl?: string;
 }
 
 export class SendCiNotificationDto {
-  @ApiProperty({ example: 'wonderlab' })
+  @ApiProperty({ example: 'firstlight' })
   @IsString()
   @IsNotEmpty()
   project!: string;
@@ -83,14 +83,14 @@ export class SendCiNotificationDto {
   @IsObject()
   pipeline!: Record<string, string>;
 
-  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/wonderlab/actions' })
+  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/firstlight/actions' })
   @IsString()
   @IsOptional()
   runUrl?: string;
 }
 
 export class SendCommunityNotificationDto {
-  @ApiProperty({ example: 'wonderlab' })
+  @ApiProperty({ example: 'firstlight' })
   @IsString()
   @IsNotEmpty()
   project!: string;
@@ -119,19 +119,19 @@ export class SendCommunityNotificationDto {
   @IsOptional()
   category?: string;
 
-  @ApiPropertyOptional({ example: 'https://wonderlab.io.vn/requests' })
+  @ApiPropertyOptional({ example: 'https://firstlight-client.vercel.app/requests' })
   @IsString()
   @IsOptional()
   actionUrl?: string;
 
-  @ApiPropertyOptional({ example: 'https://wonderlab.io.vn/admin/requests' })
+  @ApiPropertyOptional({ example: 'https://firstlight-client.vercel.app/admin/requests' })
   @IsString()
   @IsOptional()
   adminUrl?: string;
 }
 
 export class SendTestNotificationDto {
-  @ApiProperty({ example: 'wonderlab' })
+  @ApiProperty({ example: 'firstlight' })
   @IsString()
   @IsNotEmpty()
   project!: string;
@@ -153,7 +153,7 @@ export class SendTestNotificationDto {
 }
 
 export class SendGitNotificationDto {
-  @ApiProperty({ example: 'wonderlab' })
+  @ApiProperty({ example: 'firstlight' })
   @IsString()
   @IsNotEmpty()
   project!: string;
@@ -178,7 +178,7 @@ export class SendGitNotificationDto {
   @IsOptional()
   headCommit?: string;
 
-  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/wonderlab/compare/...' })
+  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/firstlight/compare/...' })
   @IsString()
   @IsOptional()
   compareUrl?: string;
@@ -207,7 +207,7 @@ export class SendGitNotificationDto {
   @IsOptional()
   prTitle?: string;
 
-  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/wonderlab/pull/42' })
+  @ApiPropertyOptional({ example: 'https://github.com/thanhba0505/firstlight/pull/42' })
   @IsString()
   @IsOptional()
   prUrl?: string;

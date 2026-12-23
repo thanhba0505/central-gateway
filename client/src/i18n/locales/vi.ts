@@ -110,9 +110,9 @@ export const vi: TranslationDictionary = {
     load_error: 'Không thể tải danh sách ứng dụng.',
     modal_register_title: 'Đăng ký Ứng dụng Mới',
     field_slug: 'Mã định danh (Slug)',
-    field_slug_placeholder: 'vd: wonderlab, docflow',
+    field_slug_placeholder: 'vd: firstlight, docflow',
     field_name: 'Tên Ứng dụng',
-    field_name_placeholder: 'vd: Wonderlab Simulator Platform',
+    field_name_placeholder: 'vd: Firstlight Startpage',
     field_desc: 'Mô tả Dịch vụ (tùy chọn)',
     field_desc_placeholder: 'Mô tả ngắn về vai trò của dịch vụ trên nền tảng',
     field_active: 'Kích hoạt ngay ứng dụng này',
@@ -149,7 +149,7 @@ export const vi: TranslationDictionary = {
   auth: {
     title: 'Admin Gateway',
     subtitle_admin: 'Đăng nhập Quản trị viên Central Gateway',
-    subtitle_sso: 'Hệ thống Xác thực SSO cho Wonderlab & Dịch vụ Nền tảng',
+    subtitle_sso: 'Hệ thống Xác thực SSO cho Prism Hub & Dịch vụ Nền tảng',
     sso_scope_banner: 'Xác thực Single Sign-On cho {client}',
     no_admin_role: 'Không có quyền Admin',
     no_admin_role_desc:
@@ -209,7 +209,7 @@ export const vi: TranslationDictionary = {
     not_linked: 'Chưa liên kết',
     role_label: 'Vai trò hiện tại:',
     switch_account_btn: 'Đăng xuất & Đổi tài khoản Admin',
-    back_to_wonderlab: 'Quay lại Wonderlab',
+    back_to_firstlight: 'Quay lại Firstlight',
   },
   footer: {
     console_title: 'Prism Platform — Central Gateway SSO & Admin Console',

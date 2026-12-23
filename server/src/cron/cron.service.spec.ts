@@ -79,18 +79,18 @@ describe('CronService', () => {
 
   it('builds -test folder suffix in non-production and clean title in production', () => {
     expect(service.buildFolderTitle('central-gateway')).toBe('prism-hub-central-gateway-test');
-    expect(service.buildFolderTitle('git-pulse')).toBe('prism-hub-git-pulse-test');
+    expect(service.buildFolderTitle('firstlight')).toBe('prism-hub-firstlight-test');
 
     process.env.NODE_ENV = 'production';
     expect(service.buildFolderTitle('central-gateway')).toBe('prism-hub-central-gateway');
-    expect(service.buildFolderTitle('git-pulse')).toBe('prism-hub-git-pulse');
+    expect(service.buildFolderTitle('firstlight')).toBe('prism-hub-firstlight');
   });
 
   it('rejects S2S caller trying to create a cron job for another service', async () => {
     await expect(
       service.upsertJob(
         {
-          serviceSlug: 'wonderlab',
+          serviceSlug: 'central-gateway',
           jobKey: 'standup-tick',
           title: 'Sneaky job',
           endpointPath: '/internal/cron/tick',
@@ -103,15 +103,15 @@ describe('CronService', () => {
             wdays: [-1],
           },
         },
-        'git-pulse',
+        'firstlight',
       ),
     ).rejects.toThrow(ForbiddenException);
   });
 
   it('rejects full URLs in endpointPath to prevent SSRF', async () => {
     prismaMock.serviceConnection.findUnique.mockResolvedValue({
-      slug: 'git-pulse',
-      domain: 'https://git-pulse-server.vercel.app',
+      slug: 'firstlight',
+      domain: 'https://firstlight-server.vercel.app',
       apiPrefix: '/api/v1',
       isActive: true,
     });
@@ -119,7 +119,7 @@ describe('CronService', () => {
     await expect(
       service.upsertJob(
         {
-          serviceSlug: 'git-pulse',
+          serviceSlug: 'firstlight',
           jobKey: 'bad-ssrf',
           title: 'Bad URL',
           endpointPath: 'https://evil.example.com/steal',
@@ -132,23 +132,23 @@ describe('CronService', () => {
             wdays: [-1],
           },
         },
-        'git-pulse',
+        'firstlight',
       ),
     ).rejects.toThrow(BadRequestException);
   });
 
   it('creates folder + cron job on cron-job.org and encrypts custom headers without leaking them', async () => {
     prismaMock.serviceConnection.findUnique.mockResolvedValue({
-      slug: 'git-pulse',
-      domain: 'https://git-pulse-server.vercel.app',
+      slug: 'firstlight',
+      domain: 'https://firstlight-server.vercel.app',
       apiPrefix: '/api/v1',
       isActive: true,
     });
 
     const folderRecord = {
       id: 'folder-uuid-1',
-      serviceSlug: 'git-pulse',
-      folderTitle: 'prism-hub-git-pulse-test',
+      serviceSlug: 'firstlight',
+      folderTitle: 'prism-hub-firstlight-test',
       externalFolderId: 101,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -166,8 +166,8 @@ describe('CronService', () => {
 
     const result = await service.upsertJob(
       {
-        jobKey: 'daily-standup-tick',
-        title: 'Git Pulse Standup Tick',
+        jobKey: 'daily-sync-tick',
+        title: 'Firstlight Sync Tick',
         endpointPath: '/internal/cron/tick',
         httpMethod: 'POST',
         headers: { 'X-Cron-Secret': 'super-secret-value' },
@@ -180,13 +180,13 @@ describe('CronService', () => {
           wdays: [-1],
         },
       },
-      'git-pulse',
+      'firstlight',
     );
 
-    expect(cronClientMock.createFolder).toHaveBeenCalledWith('prism-hub-git-pulse-test');
+    expect(cronClientMock.createFolder).toHaveBeenCalledWith('prism-hub-firstlight-test');
     expect(cronClientMock.createJob).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: 'https://git-pulse-server.vercel.app/api/v1/internal/cron/tick',
+        url: 'https://firstlight-server.vercel.app/api/v1/internal/cron/tick',
         folderId: 101,
         enabled: true,
         requestMethod: 1,
@@ -195,16 +195,16 @@ describe('CronService', () => {
         },
       }),
     );
-    expect(result.targetUrl).toBe('https://git-pulse-server.vercel.app/api/v1/internal/cron/tick');
-    expect(result.folderTitle).toBe('prism-hub-git-pulse-test');
+    expect(result.targetUrl).toBe('https://firstlight-server.vercel.app/api/v1/internal/cron/tick');
+    expect(result.folderTitle).toBe('prism-hub-firstlight-test');
     expect(result.headerKeys).toEqual(['X-Cron-Secret']);
     expect(JSON.stringify(result)).not.toContain('super-secret-value');
   });
 
   it('syncFolders reuses existing remote folders and creates only missing ones', async () => {
     prismaMock.serviceConnection.findMany.mockResolvedValueOnce([
-      { slug: 'git-pulse' },
-      { slug: 'wonderlab' },
+      { slug: 'firstlight' },
+      { slug: 'docs-portal' },
     ]);
     cronClientMock.listFolders.mockResolvedValueOnce([
       { folderId: 11, title: 'prism-hub-central-gateway-test' },
@@ -220,27 +220,27 @@ describe('CronService', () => {
     const synced = await service.syncFolders();
 
     expect(cronClientMock.createFolder).toHaveBeenCalledTimes(2);
-    expect(cronClientMock.createFolder).toHaveBeenNthCalledWith(1, 'prism-hub-git-pulse-test');
-    expect(cronClientMock.createFolder).toHaveBeenNthCalledWith(2, 'prism-hub-wonderlab-test');
+    expect(cronClientMock.createFolder).toHaveBeenNthCalledWith(1, 'prism-hub-firstlight-test');
+    expect(cronClientMock.createFolder).toHaveBeenNthCalledWith(2, 'prism-hub-docs-portal-test');
     expect(synced.map((item) => item.folderTitle)).toEqual([
       'prism-hub-central-gateway-test',
-      'prism-hub-git-pulse-test',
-      'prism-hub-wonderlab-test',
+      'prism-hub-docs-portal-test',
+      'prism-hub-firstlight-test',
     ]);
   });
 
   it('defaults enabled=false for localhost targets when enabled is omitted', async () => {
     prismaMock.serviceConnection.findUnique.mockResolvedValue({
-      slug: 'git-pulse',
-      domain: 'http://localhost:6101',
+      slug: 'firstlight',
+      domain: 'http://localhost:7101',
       apiPrefix: '/api/v1',
       isActive: true,
     });
 
     const folderRecord = {
       id: 'folder-uuid-1',
-      serviceSlug: 'git-pulse',
-      folderTitle: 'prism-hub-git-pulse-test',
+      serviceSlug: 'firstlight',
+      folderTitle: 'prism-hub-firstlight-test',
       externalFolderId: 101,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -257,7 +257,7 @@ describe('CronService', () => {
     }));
 
     const result = await service.upsertJob({
-      serviceSlug: 'git-pulse',
+      serviceSlug: 'firstlight',
       jobKey: 'local-health',
       title: 'Local Health',
       endpointPath: '/health',

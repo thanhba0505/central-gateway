@@ -41,7 +41,7 @@ describe('NotificationAuthGuard', () => {
     const context = createMockContext({
       'x-s2s-signature': 'mock_signature',
       'x-s2s-timestamp': Date.now().toString(),
-      'x-s2s-service': 'wonderlab',
+      'x-s2s-service': 'firstlight',
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -51,7 +51,7 @@ describe('NotificationAuthGuard', () => {
   it('should delegate to ApiKeyGuard even on partial S2S headers without falling back to Bearer', async () => {
     apiKeyGuardMock.canActivate.mockRejectedValue(new UnauthorizedException('Missing S2S headers'));
     const context = createMockContext({
-      'x-s2s-service': 'wonderlab',
+      'x-s2s-service': 'firstlight',
       authorization: `Bearer ${configuredSecret}`,
     });
 

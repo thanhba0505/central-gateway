@@ -343,9 +343,7 @@ export class AuthService {
       },
     });
 
-    const adminEmails = (
-      process.env.ADMIN_EMAILS || 'admin@wonderlab.local,thanhba@wonderlab.local'
-    )
+    const adminEmails = (process.env.ADMIN_EMAILS || 'admin@prismhub.local,thanhba@prismhub.local')
       .split(',')
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean);
