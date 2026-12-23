@@ -28,6 +28,8 @@ export function configureApp(app: INestApplication): void {
     'http://localhost:7100',
     'http://localhost:3000',
     'https://central-gateway-client.vercel.app',
+    'https://prism-gateway.vercel.app',
+    'https://prism-firstlight.vercel.app',
   ];
 
   const configuredOrigins = process.env.CORS_ORIGINS
