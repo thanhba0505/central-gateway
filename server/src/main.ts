@@ -3,9 +3,11 @@ dotenv.config({ path: '.env.local' });
 dotenv.config({ path: '../.env.local' });
 
 import { NestFactory } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { ValidationPipe, INestApplication } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import express, { Express, Request, Response } from 'express';
 import { APP_VERSION } from './common/version';
 import { AppModule } from './app.module';
 
@@ -28,7 +30,7 @@ export function configureApp(app: INestApplication): void {
     'http://localhost:7100',
     'http://localhost:3000',
     'https://central-gateway-client.vercel.app',
-    'https://prism-gateway.vercel.app',
+    'https://prism-gateway-one.vercel.app',
     'https://prism-firstlight.vercel.app',
   ];
 
@@ -72,6 +74,24 @@ export function configureApp(app: INestApplication): void {
   }
 }
 
+let cachedServer: Express | null = null;
+
+async function bootstrapServerless(): Promise<Express> {
+  if (!cachedServer) {
+    const expressApp = express();
+    const app = await NestFactory.create(AppModule, new ExpressAdapter(expressApp));
+    configureApp(app);
+    await app.init();
+    cachedServer = expressApp;
+  }
+  return cachedServer;
+}
+
+export default async function handler(req: Request, res: Response): Promise<void> {
+  const server = await bootstrapServerless();
+  server(req, res);
+}
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureApp(app);
@@ -83,5 +103,5 @@ async function bootstrap() {
 }
 
 if (!process.env.VERCEL) {
-  bootstrap();
+  void bootstrap();
 }
