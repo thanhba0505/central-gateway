@@ -56,7 +56,7 @@ describe('ApiKeyGuard', () => {
   it('should throw UnauthorizedException when timestamp is expired (> 5 min)', async () => {
     const expiredTimestamp = (Date.now() - 6 * 60 * 1000).toString();
     const context = createMockContext({
-      'x-s2s-service': 'wonderlab',
+      'x-s2s-service': 'firstlight',
       'x-s2s-timestamp': expiredTimestamp,
       'x-s2s-signature': 'mock_signature',
     });
@@ -83,14 +83,14 @@ describe('ApiKeyGuard', () => {
 
   it('should throw UnauthorizedException when signature does not match', async () => {
     prismaMock.serviceConnection.findFirst.mockResolvedValue({
-      slug: 'wonderlab',
+      slug: 'firstlight',
       incomingSecret: secret,
       isActive: true,
     });
 
     const timestamp = Date.now().toString();
     const context = createMockContext({
-      'x-s2s-service': 'wonderlab',
+      'x-s2s-service': 'firstlight',
       'x-s2s-timestamp': timestamp,
       'x-s2s-signature': 'invalid_signature_hex_value',
     });
@@ -100,14 +100,14 @@ describe('ApiKeyGuard', () => {
 
   it('should pass and attach serviceConnection when valid signature is provided', async () => {
     const mockConnection = {
-      slug: 'wonderlab',
+      slug: 'firstlight',
       incomingSecret: secret,
       isActive: true,
     };
     prismaMock.serviceConnection.findFirst.mockResolvedValue(mockConnection);
 
     const timestamp = Date.now().toString();
-    const body = { email: 'user@wonderlab.vn' };
+    const body = { email: 'user@prismhub.local' };
     const path = '/api/v1/auth/google';
     const method = 'POST';
 
@@ -115,7 +115,7 @@ describe('ApiKeyGuard', () => {
 
     const context = createMockContext(
       {
-        'x-s2s-service': 'wonderlab',
+        'x-s2s-service': 'firstlight',
         'x-s2s-timestamp': timestamp,
         'x-s2s-signature': validSignature,
       },
@@ -134,14 +134,14 @@ describe('ApiKeyGuard', () => {
   it('should successfully decrypt encrypted incomingSecret (enc:v1) and verify HMAC', async () => {
     const encryptedSecret = encryptS2SSecret(secret);
     const mockConnection = {
-      slug: 'wonderlab',
+      slug: 'firstlight',
       incomingSecret: encryptedSecret,
       isActive: true,
     };
     prismaMock.serviceConnection.findFirst.mockResolvedValue(mockConnection);
 
     const timestamp = Date.now().toString();
-    const body = { email: 'user@wonderlab.vn' };
+    const body = { email: 'user@prismhub.local' };
     const path = '/api/v1/auth/google';
     const method = 'POST';
 
@@ -149,7 +149,7 @@ describe('ApiKeyGuard', () => {
 
     const context = createMockContext(
       {
-        'x-s2s-service': 'wonderlab',
+        'x-s2s-service': 'firstlight',
         'x-s2s-timestamp': timestamp,
         'x-s2s-signature': validSignature,
       },

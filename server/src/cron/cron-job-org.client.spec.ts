@@ -45,11 +45,11 @@ describe('CronJobOrgClient', () => {
         status: 200,
         text: async () =>
           JSON.stringify({
-            folders: [{ folderId: 42, title: 'prism-hub-git-pulse-test' }],
+            folders: [{ folderId: 42, title: 'prism-hub-firstlight-test' }],
           }),
       } as unknown as Response);
 
-    const folderId = await client.createFolder('prism-hub-git-pulse-test');
+    const folderId = await client.createFolder('prism-hub-firstlight-test');
 
     expect(folderId).toBe(42);
     expect(fetchSpy).toHaveBeenCalledTimes(2);

@@ -110,9 +110,9 @@ export const en: TranslationDictionary = {
     load_error: 'Failed to load registered applications.',
     modal_register_title: 'Register Application',
     field_slug: 'Project Slug (Unique identifier)',
-    field_slug_placeholder: 'e.g. wonderlab, docflow',
+    field_slug_placeholder: 'e.g. firstlight, docflow',
     field_name: 'Application Name',
-    field_name_placeholder: 'e.g. Wonderlab Platform',
+    field_name_placeholder: 'e.g. Firstlight Startpage',
     field_desc: 'Description (Optional)',
     field_desc_placeholder: 'Brief description of the service role in the platform',
     field_active: 'Activate this application immediately',
@@ -149,7 +149,7 @@ export const en: TranslationDictionary = {
   auth: {
     title: 'Admin Gateway',
     subtitle_admin: 'Central Gateway Administrator Sign In',
-    subtitle_sso: 'Unified SSO Authentication for Wonderlab & Platform Services',
+    subtitle_sso: 'Unified SSO Authentication for Prism Hub & Platform Services',
     sso_scope_banner: 'Single Sign-On access for {client}',
     no_admin_role: 'No Admin Privileges',
     no_admin_role_desc:
@@ -208,7 +208,7 @@ export const en: TranslationDictionary = {
     not_linked: 'Not linked',
     role_label: 'Current Role:',
     switch_account_btn: 'Sign Out & Switch Account',
-    back_to_wonderlab: 'Back to Wonderlab',
+    back_to_firstlight: 'Back to Firstlight',
   },
   footer: {
     console_title: 'Prism Platform — Central Gateway SSO & Admin Console',

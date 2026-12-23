@@ -24,14 +24,14 @@ export class HealthResponseDto {
 }
 
 export class ServiceConnectionHealthDto {
-  @ApiProperty({ example: 'wonderlab', description: 'Connected service slug' })
+  @ApiProperty({ example: 'firstlight', description: 'Connected service slug' })
   slug!: string;
 
-  @ApiProperty({ example: 'Wonderlab Platform', description: 'Connected service name' })
+  @ApiProperty({ example: 'Firstlight Startpage', description: 'Connected service name' })
   name!: string;
 
   @ApiProperty({
-    example: 'http://localhost:4101/api/v1/health',
+    example: 'http://localhost:7101/api/v1/health',
     description: 'Target health endpoint probed',
   })
   url!: string;

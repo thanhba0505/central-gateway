@@ -198,7 +198,7 @@ describe('AuthService', () => {
       prismaMock.user.findFirst.mockResolvedValue({
         id: 'dev-admin-1',
         username: 'admin',
-        email: 'admin@wonderlab.local',
+        email: 'admin@prismhub.local',
         role: 'ADMIN',
         passwordHash: null,
         googleId: null,
@@ -223,7 +223,7 @@ describe('AuthService', () => {
       prismaMock.user.findFirst.mockResolvedValue({
         id: 'dev-admin-1',
         username: 'admin',
-        email: 'admin@wonderlab.local',
+        email: 'admin@prismhub.local',
         role: 'ADMIN',
         passwordHash: null,
         googleId: null,

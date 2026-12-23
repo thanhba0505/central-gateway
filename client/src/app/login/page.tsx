@@ -317,7 +317,7 @@ function LoginForm() {
           isOpen={isGoogleChooserOpen}
           onClose={() => setIsGoogleChooserOpen(false)}
           onSelectAccount={handleSelectAccount}
-          appName={clientId === 'wonderlab' ? 'Wonderlab' : 'Central Gateway'}
+          appName={clientId === 'firstlight' ? 'Firstlight' : 'Central Gateway'}
         />
       )}
     </div>

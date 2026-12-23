@@ -65,7 +65,7 @@ export class CreatePlatformLinkDto {
   @MaxLength(60)
   secondaryLabel?: string | null;
 
-  @ApiPropertyOptional({ example: 'DNS & domain routing for wonderlab.io.vn' })
+  @ApiPropertyOptional({ example: 'DNS & domain routing for firstlight-client.vercel.app' })
   @IsOptional()
   @IsString()
   @MaxLength(300)

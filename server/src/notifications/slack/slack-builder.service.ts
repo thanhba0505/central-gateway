@@ -34,13 +34,13 @@ export class SlackBuilderService {
         {
           type: 'button',
           text: { type: 'plain_text', text: `🌐 Visit ${dto.project}` },
-          url: dto.appUrl || 'https://wonderlab.io.vn',
+          url: dto.appUrl || 'https://central-gateway-client.vercel.app',
           style: 'primary',
         },
         {
           type: 'button',
           text: { type: 'plain_text', text: '🩺 Health Probe' },
-          url: dto.healthUrl || 'https://wonderlab.io.vn/health',
+          url: dto.healthUrl || 'https://central-gateway-server.vercel.app/api/v1/health',
         },
       ];
     } else if (dto.status === 'FAIL') {
@@ -209,7 +209,7 @@ export class SlackBuilderService {
                     type: 'plain_text',
                     text: isComment ? '🛡️ Moderate Comments' : '📋 View All Requests',
                   },
-                  url: dto.adminUrl || 'https://wonderlab.io.vn/admin',
+                  url: dto.adminUrl || 'https://central-gateway-client.vercel.app/admin',
                   style: 'primary',
                 },
                 ...(dto.actionUrl

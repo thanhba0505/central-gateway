@@ -62,17 +62,17 @@ describe('HealthController', () => {
     it('should return HTTP 200 and connected peer services when DB and peers succeed', async () => {
       mockPrisma.serviceConnection.findMany.mockResolvedValueOnce([
         {
-          slug: 'wonderlab',
-          name: 'Wonderlab Platform',
-          domain: 'http://localhost:4101',
+          slug: 'firstlight',
+          name: 'Firstlight Startpage',
+          domain: 'http://localhost:7101',
           apiPrefix: '/api/v1',
           timeoutMs: 3000,
           metadata: { healthPath: '/health' },
         },
         {
-          slug: 'git-pulse',
-          name: 'Git Pulse Platform',
-          domain: 'http://localhost:6101',
+          slug: 'docs-portal',
+          name: 'Docs Portal',
+          domain: 'http://localhost:5101',
           apiPrefix: '/api/v1',
           timeoutMs: 3000,
           metadata: { healthPath: '/health' },
@@ -105,17 +105,17 @@ describe('HealthController', () => {
     it('should still return HTTP 200 when one or more peer services fail', async () => {
       mockPrisma.serviceConnection.findMany.mockResolvedValueOnce([
         {
-          slug: 'wonderlab',
-          name: 'Wonderlab Platform',
-          domain: 'http://localhost:4101',
+          slug: 'firstlight',
+          name: 'Firstlight Startpage',
+          domain: 'http://localhost:7101',
           apiPrefix: '/api/v1',
           timeoutMs: 3000,
           metadata: { healthPath: '/health' },
         },
         {
-          slug: 'git-pulse',
-          name: 'Git Pulse Platform',
-          domain: 'http://localhost:6101',
+          slug: 'docs-portal',
+          name: 'Docs Portal',
+          domain: 'http://localhost:5101',
           apiPrefix: '/api/v1',
           timeoutMs: 3000,
           metadata: { healthPath: '/health' },

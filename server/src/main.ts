@@ -25,12 +25,9 @@ export function configureApp(app: INestApplication): void {
   const defaultOrigins = [
     'http://localhost:5100',
     'http://localhost:5000',
-    'http://localhost:4100',
+    'http://localhost:7100',
     'http://localhost:3000',
     'https://central-gateway-client.vercel.app',
-    'https://wonderlab-client.vercel.app',
-    'https://wonderlab.io.vn',
-    'https://www.wonderlab.io.vn',
   ];
 
   const configuredOrigins = process.env.CORS_ORIGINS

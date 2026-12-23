@@ -69,7 +69,7 @@ export class CronScheduleDto {
 
 export class UpsertCronJobDto {
   @ApiPropertyOptional({
-    example: 'git-pulse',
+    example: 'firstlight',
     description: 'Target service slug (enforced automatically for S2S callers)',
   })
   @IsOptional()
@@ -87,7 +87,7 @@ export class UpsertCronJobDto {
   })
   jobKey!: string;
 
-  @ApiProperty({ example: 'Git Pulse Daily Standup Tick' })
+  @ApiProperty({ example: 'Firstlight Daily Sync Tick' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(160)
@@ -141,7 +141,7 @@ export class UpsertCronJobDto {
 }
 
 export class UpdateCronJobDto {
-  @ApiPropertyOptional({ example: 'Git Pulse Daily Standup Tick' })
+  @ApiPropertyOptional({ example: 'Firstlight Daily Sync Tick' })
   @IsOptional()
   @IsString()
   @IsNotEmpty()

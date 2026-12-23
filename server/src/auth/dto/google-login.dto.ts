@@ -12,7 +12,7 @@ export class GoogleLoginDto {
 
   @ApiPropertyOptional({
     description: 'Email (development simulation or direct payload)',
-    example: 'admin@wonderlab.local',
+    example: 'admin@prismhub.local',
   })
   @IsOptional()
   @IsString()
