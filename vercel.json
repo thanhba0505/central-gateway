@@ -18,8 +18,7 @@
     },
     "server": {
       "root": "server",
-      "framework": "nestjs",
-      "entrypoint": "api/index.ts"
+      "framework": "nestjs"
     }
   },
   "rewrites": [
