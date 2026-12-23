@@ -3,6 +3,9 @@ import rootPkg from '../package.json';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  images: {
+    unoptimized: true,
+  },
   env: {
     NEXT_PUBLIC_APP_VERSION: rootPkg.version,
   },
